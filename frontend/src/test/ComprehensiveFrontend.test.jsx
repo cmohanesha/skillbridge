@@ -1,0 +1,145 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { expect, it, vi, beforeEach } from 'vitest'
+import DashboardPage from '../pages/DashboardPage'
+import EmployeesPage from '../pages/EmployeesPage'
+import SkillsPage from '../pages/SkillsPage'
+import RolesPage from '../pages/RolesPage'
+import GapPage from '../pages/GapPage'
+import LearningPage from '../pages/LearningPage'
+import { dashboardApi, employeeApi, skillApi, roleApi, gapApi, learningApi } from '../api/api'
+
+vi.mock('../api/api',()=>({
+  dashboardApi:{rows:vi.fn()},
+  employeeApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  skillApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  gapApi:{analyze:vi.fn()},
+  learningApi:{recommendations:vi.fn(),progress:vi.fn(),createProgress:vi.fn(),updateProgress:vi.fn()}
+}))
+
+beforeEach(()=>vi.clearAllMocks())
+
+it('dashboard renders loaded rows and applies 0/100 filters',async()=>{
+  dashboardApi.rows.mockResolvedValue({data:[
+    {employeeId:1,employeeName:'Alex',roleId:1,roleName:'Developer',readinessPercentage:100,gapCount:0,learningInProgressCount:1,learningCompletedCount:2},
+    {employeeId:2,employeeName:'Taylor',roleId:1,roleName:'Developer',readinessPercentage:0,gapCount:4,learningInProgressCount:0,learningCompletedCount:0}
+  ]})
+  render(<DashboardPage/>)
+  expect(await screen.findByText('Alex')).toBeInTheDocument()
+  expect(screen.getByText('100%')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Minimum readiness'),{target:{value:'0'}})
+  fireEvent.change(screen.getByLabelText('Maximum readiness'),{target:{value:'100'}})
+  fireEvent.click(screen.getByText('Apply'))
+  await waitFor(()=>expect(dashboardApi.rows).toHaveBeenCalled())
+})
+
+it('dashboard displays API error and empty state',async()=>{
+  dashboardApi.rows.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({data:[]})
+  render(<DashboardPage/>)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load readiness data.')
+  fireEvent.click(screen.getByText('Apply'))
+  expect(await screen.findByText('No readiness records match the current filters.')).toBeInTheDocument()
+})
+
+it('employee list renders rows and handles empty and API errors',async()=>{
+  employeeApi.list.mockResolvedValueOnce({data:{content:[{id:1,employeeNumber:'EMP-1',name:'Alex',department:'IT',status:'ACTIVE'}]}})
+  render(<EmployeesPage/>)
+  expect(await screen.findByText('Alex')).toBeInTheDocument()
+  employeeApi.list.mockResolvedValueOnce({data:{content:[]}})
+  render(<MemoryRouter><EmployeesPage/></MemoryRouter>)
+  await waitFor(()=>expect(employeeApi.list).toHaveBeenCalled())
+  employeeApi.list.mockRejectedValueOnce(new Error('network'))
+  render(<EmployeesPage/>)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load employees.')
+})
+
+it('employee creation validates required fields and handles server error',async()=>{
+  employeeApi.list.mockResolvedValue({data:{content:[]}})
+  employeeApi.create.mockRejectedValue({response:{data:{message:'Employee number already exists'}}})
+  render(<EmployeesPage/>)
+  fireEvent.change(screen.getByLabelText('Employee number'),{target:{value:'EMP-1'}})
+  fireEvent.change(screen.getByLabelText('Employee name'),{target:{value:'Alex'}})
+  fireEvent.change(screen.getByLabelText('Department'),{target:{value:'IT'}})
+  fireEvent.click(screen.getByText('Create employee'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Employee number already exists')
+})
+
+it('skill management lists, creates, and handles validation errors',async()=>{
+  skillApi.list.mockResolvedValue({data:[
+    {id:1,name:'Java',category:'Technical',description:'Language',active:true},
+    {id:2,name:'React',category:'Frontend',description:'UI',active:false}
+  ]})
+  skillApi.create.mockRejectedValue({response:{data:{message:'Skill name already exists'}}})
+  render(<SkillsPage/>)
+  expect(await screen.findByText('Java')).toBeInTheDocument()
+  expect(screen.getByText('React')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Skill name'),{target:{value:'Java'}})
+  fireEvent.change(screen.getByLabelText('Category'),{target:{value:'Technical'}})
+  fireEvent.click(screen.getByText('Create skill'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Skill name already exists')
+})
+
+it('target role page displays active, draft and empty states',async()=>{
+  roleApi.list.mockResolvedValue({data:[
+    {id:1,name:'Developer',status:'ACTIVE',requiredSkills:[{skillId:1,requiredLevel:4}]},
+    {id:2,name:'Empty Role',status:'DRAFT',requiredSkills:[]}
+  ]})
+  render(<RolesPage/>)
+  expect(await screen.findByText('Developer')).toBeInTheDocument()
+  expect(screen.getByText('Empty Role')).toBeInTheDocument()
+})
+
+it('gap display covers missing, met, 0 percent and 100 percent states',async()=>{
+  gapApi.analyze.mockResolvedValue({data:[
+    {roleId:1,roleName:'Developer',incomplete:false,readinessPercentage:100,gaps:[
+      {skillId:1,skillName:'Java',requiredLevel:5,currentLevel:5,gap:0,state:'MET'}
+    ]},
+    {roleId:2,roleName:'New Role',incomplete:false,readinessPercentage:0,gaps:[
+      {skillId:2,skillName:'React',requiredLevel:4,currentLevel:0,gap:4,state:'MISSING'}
+    ]},
+    {roleId:3,roleName:'Incomplete Role',incomplete:true,gaps:[]}
+  ]})
+  render(<GapPage/>)
+  fireEvent.change(screen.getByLabelText('Employee ID'),{target:{value:'1'}})
+  fireEvent.click(screen.getByText('Analyze'))
+  expect(await screen.findByText('100%')).toBeInTheDocument()
+  expect(screen.getByText('0%')).toBeInTheDocument()
+  expect(screen.getByText('MISSING')).toBeInTheDocument()
+  expect(screen.getByText('MET')).toBeInTheDocument()
+  expect(screen.getByText(/Role is incomplete/)).toBeInTheDocument()
+})
+
+it('gap page handles missing employee and API errors',async()=>{
+  render(<GapPage/>)
+  fireEvent.submit(screen.getByText('Analyze').closest('form'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Employee ID is required.')
+  fireEvent.change(screen.getByLabelText('Employee ID'),{target:{value:'1'}})
+  gapApi.analyze.mockRejectedValue({response:{data:{message:'Gap service unavailable'}}})
+  fireEvent.click(screen.getByText('Analyze'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Gap service unavailable')
+})
+
+it('learning page renders recommendations, empty state and progress updates',async()=>{
+  learningApi.recommendations.mockResolvedValueOnce({data:[
+    {skillId:1,skillName:'Java',gapMagnitude:3,resource:{id:5,title:'Advanced Java',url:'https://example.org/java'},progressStatus:'NOT_STARTED'}
+  ]}).mockResolvedValueOnce({data:[]})
+  learningApi.progress.mockResolvedValue({data:[{resourceId:5,status:'IN_PROGRESS'}]})
+  learningApi.updateProgress.mockResolvedValue({data:{}})
+  render(<LearningPage/>)
+  fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
+  fireEvent.click(screen.getByText('Load learning path'))
+  expect(await screen.findByText('Advanced Java')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Complete'))
+  await waitFor(()=>expect(learningApi.updateProgress).toHaveBeenCalledWith('1',5,'COMPLETED'))
+  expect(await screen.findByText('No course recommendations are currently available.')).toBeInTheDocument()
+})
+
+it('learning page handles API errors',async()=>{
+  learningApi.recommendations.mockRejectedValue({response:{data:{message:'Learning service unavailable'}}})
+  learningApi.progress.mockResolvedValue({data:[]})
+  render(<LearningPage/>)
+  fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
+  fireEvent.click(screen.getByText('Load learning path'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Learning service unavailable')
+})

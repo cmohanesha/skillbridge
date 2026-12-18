@@ -1,0 +1,546 @@
+openapi: 3.0.3
+info:
+  title: Employee Skill Gap and Learning Path Tracker API
+  version: 1.1.0
+servers:
+  - url: /api
+tags:
+  - name: Employees
+  - name: Skills
+  - name: Employee Skills
+  - name: Target Roles
+  - name: Gap Analysis
+  - name: Learning
+  - name: Dashboard
+paths:
+  /employees:
+    get:
+      tags: [Employees]
+      summary: List active employees
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, INACTIVE] }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200': { description: Employee page, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeePage' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Employees]
+      summary: Create employee
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeCreateRequest' } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      tags: [Employees]
+      summary: Get employee
+      responses:
+        '200': { description: Employee, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Employees]
+      summary: Replace employee
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeUpdateRequest' } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Employees]
+      summary: Soft delete employee
+      responses:
+        '204': { description: Soft deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /skills:
+    get:
+      tags: [Skills]
+      summary: List skills
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: active
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200': { description: Skill page, content: { application/json: { schema: { $ref: '#/components/schemas/SkillPage' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Skills]
+      summary: Create skill
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SkillRequest' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/SkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /skills/{skillId}:
+    parameters:
+      - $ref: '#/components/parameters/SkillId'
+    get:
+      tags: [Skills]
+      summary: Get skill
+      responses:
+        '200': { description: Skill, content: { application/json: { schema: { $ref: '#/components/schemas/SkillResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Skills]
+      summary: Update skill
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SkillRequest' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/SkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Skills]
+      summary: Deactivate skill
+      responses:
+        '204': { description: Skill deactivated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/skills:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+    get:
+      tags: [Employee Skills]
+      summary: List employee technical skills and assessments
+      responses:
+        '200': { description: Skill list, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/EmployeeSkillResponse' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Employee Skills]
+      summary: Assign or assess a technical skill
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeSkillRequest' } } } }
+      responses:
+        '201': { description: Assigned or reassessed, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeSkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/skills/{skillId}:
+    parameters:
+      - $ref: '#/components/parameters/EmployeeId'
+      - $ref: '#/components/parameters/SkillId'
+    delete:
+      tags: [Employee Skills]
+      summary: Remove technical skill assignment
+      responses:
+        '204': { description: Assignment removed }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /target-roles:
+    get:
+      tags: [Target Roles]
+      summary: List target roles
+      responses:
+        '200': { description: Roles, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TargetRoleResponse' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Target Roles]
+      summary: Create target role
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TargetRoleRequest' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/TargetRoleResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /target-roles/{roleId}:
+    parameters:
+      - $ref: '#/components/parameters/RoleId'
+    get:
+      tags: [Target Roles]
+      summary: Get target role
+      responses:
+        '200': { description: Role, content: { application/json: { schema: { $ref: '#/components/schemas/TargetRoleResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Target Roles]
+      summary: Replace target role and requirements
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TargetRoleRequest' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/TargetRoleResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Target Roles]
+      summary: Deactivate target role
+      responses:
+        '204': { description: Role deactivated }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/target-roles/{roleId}:
+    post:
+      tags: [Target Roles]
+      summary: Assign active target role
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/RoleId'
+      responses:
+        '201': { description: Assigned, content: { application/json: { schema: { $ref: '#/components/schemas/RoleAssignmentResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Target Roles]
+      summary: Remove target-role assignment
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/RoleId'
+      responses:
+        '204': { description: Assignment removed }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/gap-analysis:
+    get:
+      tags: [Gap Analysis]
+      summary: Calculate all gap and readiness results for an employee
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - name: roleId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Gap results, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RoleGapResponse' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /learning-resources:
+    get:
+      tags: [Learning]
+      summary: List learning resources
+      responses:
+        '200': { description: Resources, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LearningResourceResponse' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Learning]
+      summary: Create administrator-curated learning resource
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LearningResourceRequest' } } } }
+      responses:
+        '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/LearningResourceResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/learning-recommendations:
+    get:
+      tags: [Learning]
+      summary: Recommend resources for current skill gaps
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - name: roleId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Recommendations, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LearningRecommendationResponse' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/learning-progress:
+    get:
+      tags: [Learning]
+      summary: List employee course progress
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200': { description: Progress, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LearningProgressResponse' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Learning]
+      summary: Start or assign learning progress
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressCreateRequest' } } } }
+      responses:
+        '201': { description: Progress created, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/learning-progress/{resourceId}:
+    put:
+      tags: [Learning]
+      summary: Update course progress
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressUpdateRequest' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard/readiness:
+    get:
+      tags: [Dashboard]
+      summary: Readiness dashboard
+      parameters:
+        - name: roleId
+          in: query
+          schema: { type: integer, format: int64 }
+        - name: minimumPercentage
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100 }
+        - name: maximumPercentage
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100 }
+        - name: skillId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: Dashboard rows, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/DashboardRow' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  parameters:
+    EmployeeId: { name: employeeId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    SkillId: { name: skillId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    RoleId: { name: roleId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    ResourceId: { name: resourceId, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    BadRequest:
+      description: Validation or malformed-request failure
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Forbidden:
+      description: Authenticated role lacks permission
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    NotFound:
+      description: Resource not found or not visible
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Conflict:
+      description: Duplicate or invalid state transition
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [timestamp, status, error, message, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              rejectedValue: {}
+              message: { type: string }
+    EmployeeCreateRequest:
+      type: object
+      required: [employeeNumber, name, department]
+      properties:
+        employeeNumber: { type: string, minLength: 1, maxLength: 50 }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        department: { type: string, minLength: 2, maxLength: 100 }
+        status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+    EmployeeUpdateRequest:
+      allOf:
+        - $ref: '#/components/schemas/EmployeeCreateRequest'
+    EmployeeResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        employeeNumber: { type: string }
+        name: { type: string }
+        department: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        deleted: { type: boolean }
+    EmployeePage:
+      type: object
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/EmployeeResponse' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    SkillRequest:
+      type: object
+      required: [name, category]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        category: { type: string, minLength: 2, maxLength: 100 }
+        description: { type: string, maxLength: 500 }
+        active: { type: boolean, default: true }
+    SkillResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        category: { type: string }
+        description: { type: string }
+        active: { type: boolean }
+    SkillPage:
+      type: object
+      properties:
+        content: { type: array, items: { $ref: '#/components/schemas/SkillResponse' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    EmployeeSkillRequest:
+      type: object
+      required: [skillId, proficiencyLevel]
+      properties:
+        skillId: { type: integer, format: int64, minimum: 1 }
+        proficiencyLevel: { type: integer, minimum: 1, maximum: 5 }
+        assessmentDate: { type: string, format: date }
+    EmployeeSkillResponse:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        skillId: { type: integer, format: int64 }
+        skillName: { type: string }
+        proficiencyLevel: { type: integer, minimum: 1, maximum: 5 }
+        assessmentDate: { type: string, format: date }
+        assessedBy: { type: string }
+    TargetRoleRequest:
+      type: object
+      required: [name, status, requiredSkills]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        description: { type: string, maxLength: 500 }
+        status: { type: string, enum: [DRAFT, ACTIVE, INACTIVE] }
+        requiredSkills:
+          type: array
+          items:
+            type: object
+            required: [skillId, requiredLevel]
+            properties:
+              skillId: { type: integer, format: int64, minimum: 1 }
+              requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+    TargetRoleResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [DRAFT, ACTIVE, INACTIVE] }
+        requiredSkills:
+          type: array
+          items:
+            type: object
+            properties:
+              skillId: { type: integer, format: int64 }
+              skillName: { type: string }
+              requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+    RoleAssignmentResponse:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        roleId: { type: integer, format: int64 }
+        assignedAt: { type: string, format: date-time }
+        status: { type: string, enum: [ACTIVE] }
+    GapItemResponse:
+      type: object
+      properties:
+        skillId: { type: integer, format: int64 }
+        skillName: { type: string }
+        requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+        currentLevel: { type: integer, minimum: 0, maximum: 5 }
+        gap: { type: integer, minimum: 0, maximum: 5 }
+        state: { type: string, enum: [MISSING, SHORTFALL, MET, EXCEEDED] }
+        calculationDate: { type: string, format: date-time }
+    RoleGapResponse:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        roleId: { type: integer, format: int64 }
+        roleName: { type: string }
+        readinessPercentage: { type: integer, minimum: 0, maximum: 100 }
+        incomplete: { type: boolean }
+        gaps:
+          type: array
+          items: { $ref: '#/components/schemas/GapItemResponse' }
+    LearningResourceRequest:
+      type: object
+      required: [title, provider, url, skillIds]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 150 }
+        provider: { type: string, minLength: 2, maxLength: 100 }
+        url: { type: string, format: uri, maxLength: 2048 }
+        description: { type: string, maxLength: 1000 }
+        active: { type: boolean, default: true }
+        skillIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, format: int64, minimum: 1 }
+    LearningResourceResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        provider: { type: string }
+        url: { type: string, format: uri }
+        description: { type: string }
+        active: { type: boolean }
+        skillIds: { type: array, items: { type: integer, format: int64 } }
+    LearningRecommendationResponse:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        skillId: { type: integer, format: int64 }
+        skillName: { type: string }
+        gapMagnitude: { type: integer, minimum: 1, maximum: 5 }
+        priority: { type: integer, minimum: 1 }
+        resource: { $ref: '#/components/schemas/LearningResourceResponse' }
+        progressStatus: { type: string, enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, CANCELED] }
+    LearningProgressCreateRequest:
+      type: object
+      required: [resourceId]
+      properties:
+        resourceId: { type: integer, format: int64, minimum: 1 }
+    LearningProgressUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, CANCELED] }
+    LearningProgressResponse:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        resourceId: { type: integer, format: int64 }
+        status: { type: string, enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, CANCELED] }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        updatedAt: { type: string, format: date-time }
+    DashboardRow:
+      type: object
+      properties:
+        employeeId: { type: integer, format: int64 }
+        employeeName: { type: string }
+        roleId: { type: integer, format: int64 }
+        roleName: { type: string }
+        readinessPercentage: { type: integer, minimum: 0, maximum: 100 }
+        gapCount: { type: integer, minimum: 0 }
+        learningCompletedCount: { type: integer, minimum: 0 }
+        learningInProgressCount: { type: integer, minimum: 0 }

@@ -1,0 +1,45 @@
+package com.skillbridge.tracker.service;
+
+import com.skillbridge.tracker.dto.EmployeeSkillDtos;
+import com.skillbridge.tracker.entity.*;
+import com.skillbridge.tracker.exception.ApiException;
+import com.skillbridge.tracker.repository.*;
+import org.junit.jupiter.api.Test;
+import java.time.LocalDate;
+import java.util.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+class EmployeeSkillServiceTest {
+    @Test void assignsUpdatesAndRemovesSkill() {
+        EmployeeRepository er=mock(EmployeeRepository.class);
+        SkillRepository sr=mock(SkillRepository.class);
+        EmployeeSkillRepository esr=mock(EmployeeSkillRepository.class);
+        Employee e=new Employee(); e.setId(1L); e.setDeletedAt(null);
+        Skill s=new Skill(); s.setId(2L); s.setName("Java"); s.setActive(true);
+        EmployeeSkill es=new EmployeeSkill(); es.setEmployee(e); es.setSkill(s); es.setProficiencyLevel(3); es.setAssessmentDate(LocalDate.now());
+        when(er.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(e));
+        when(sr.findById(2L)).thenReturn(Optional.of(s));
+        when(esr.findByEmployeeIdAndSkillId(1L,2L)).thenReturn(Optional.of(es));
+        when(esr.findByEmployeeId(1L)).thenReturn(List.of(es));
+        when(esr.save(any(EmployeeSkill.class))).thenReturn(es);
+        EmployeeSkillService service=new EmployeeSkillService(er,sr,esr);
+        var response=service.assign(1L,new EmployeeSkillDtos.Request(2L,5,LocalDate.now()));
+        assertEquals(5,response.proficiencyLevel());
+        assertEquals(1,service.list(1L).size());
+        service.remove(1L,2L);
+        verify(esr).delete(es);
+    }
+    @Test void rejectsBoundaryAndFutureValues() {
+        EmployeeRepository er=mock(EmployeeRepository.class);
+        SkillRepository sr=mock(SkillRepository.class);
+        EmployeeSkillRepository esr=mock(EmployeeSkillRepository.class);
+        Employee e=new Employee(); e.setId(1L);
+        Skill s=new Skill(); s.setId(2L); s.setActive(true);
+        when(er.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(e));
+        when(sr.findById(2L)).thenReturn(Optional.of(s));
+        EmployeeSkillService service=new EmployeeSkillService(er,sr,esr);
+        assertThrows(ApiException.class,()->service.assign(1L,new EmployeeSkillDtos.Request(2L,6,LocalDate.now())));
+        assertThrows(ApiException.class,()->service.assign(1L,new EmployeeSkillDtos.Request(2L,3,LocalDate.now().plusDays(1))));
+    }
+}
