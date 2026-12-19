@@ -4,10 +4,11 @@
 
 - Primary key: `id` BIGINT
 - Unique: `employeeNumber` VARCHAR(50)
-- Fields: `name`, `department`, `status`, `deletedAt`
+- Fields: `name`, `department`, `status`, `deletedAt`, `currentRole`
 - Constraints: employee number and name required; name 2-120 characters; status ACTIVE or INACTIVE; soft-deleted records excluded from active queries
 - Indexes: unique employee number; index `(status, deletedAt)`
-- Relationships: many EmployeeSkill, many TargetRole assignments, many EmployeeLearningProgress
+- Relationships: one optional current TargetRole, many EmployeeSkill, many TargetRole assignments, many EmployeeLearningProgress
+- SPEC-003: `currentRole` is an optional foreign key `current_role_id` to `TargetRole.id`; existing employee rows remain valid with null
 
 ## Skill
 
@@ -25,6 +26,7 @@
 - Constraints: unique `(employeeId, skillId)` for current assignment; proficiency integer 1-5; assessment date cannot be future-dated; employee and skill must be active for new assignments
 - Indexes: unique `(employeeId, skillId)`; index `(skillId, proficiencyLevel)`
 - Relationships: Employee many-to-one; Skill many-to-one
+- SPEC-003: POST creates a missing combination and must reject an existing pair with conflict; PUT updates only an existing pair; DELETE removes only that pair
 
 EmployeeSkill represents current proficiency. Historical proficiency assessments may be retained in the same table through assessment history or a companion append-only history table if required during implementation.
 
@@ -82,3 +84,16 @@ For a role with required skills:
 `readinessPercentage = achieved == 0 and required > 0 ? 0 : round(achieved * 100 / required)`
 
 A role with no required skills has no calculated percentage and is marked incomplete. Missing proficiency contributes zero.
+
+## SPEC-003 Gap Formula
+
+For each required skill:
+
+`gap = max(requiredLevel - currentLevel, 0)`
+`currentLevel = 0` when no EmployeeSkill record exists
+
+Overall readiness:
+
+`readinessPercentage = round(100 * sum(min(currentLevel, requiredLevel)) / sum(requiredLevel))`
+
+If `sum(requiredLevel) == 0`, readiness is not applicable.

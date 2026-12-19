@@ -7,18 +7,43 @@ import SkillsPage from '../pages/SkillsPage'
 import RolesPage from '../pages/RolesPage'
 import GapPage from '../pages/GapPage'
 import LearningPage from '../pages/LearningPage'
-import { dashboardApi, employeeApi, skillApi, roleApi, gapApi, learningApi } from '../api/api'
+import EmployeeSkillModal from '../components/EmployeeSkillModal'
+import { dashboardApi, employeeApi, skillApi, roleApi, gapApi, learningApi, employeeSkillApi } from '../api/api'
 
 vi.mock('../api/api',()=>({
   dashboardApi:{rows:vi.fn()},
-  employeeApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  employeeApi:{list:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()},
   skillApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
   roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
   gapApi:{analyze:vi.fn()},
   learningApi:{recommendations:vi.fn(),progress:vi.fn(),createProgress:vi.fn(),updateProgress:vi.fn()}
+  ,employeeSkillApi:{list:vi.fn(),assign:vi.fn(),update:vi.fn(),remove:vi.fn()}
 }))
 
-beforeEach(()=>vi.clearAllMocks())
+beforeEach(()=>{
+  vi.clearAllMocks()
+  employeeApi.list.mockResolvedValue({data:{content:[{id:1,name:'Alex',employeeNumber:'EMP-1',department:'IT',status:'ACTIVE'}]}})
+  roleApi.list.mockResolvedValue({data:[{id:1,name:'Developer'}]})
+  employeeApi.update.mockResolvedValue({data:{}})
+  skillApi.list.mockResolvedValue({data:[{id:1,name:'Java',active:true},{id:2,name:'React',active:true}]})
+  employeeSkillApi.list.mockResolvedValue({data:[{skillId:1,skillName:'Java',proficiencyLevel:3}]})
+  employeeSkillApi.assign.mockResolvedValue({data:{}})
+  employeeSkillApi.update.mockResolvedValue({data:{}})
+  employeeSkillApi.remove.mockResolvedValue({data:{}})
+})
+
+it('manages employee skill assignment, update and removal',async()=>{
+  render(<EmployeeSkillModal employee={{id:1,name:'Alex'}} onClose={()=>{}} />)
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Skill'),{target:{value:'2'}})
+  fireEvent.change(screen.getByLabelText('Proficiency'),{target:{value:'5'}})
+  fireEvent.click(screen.getByText('Save'))
+  await waitFor(()=>expect(employeeSkillApi.assign).toHaveBeenCalledWith(1,{skillId:2,proficiencyLevel:5}))
+  fireEvent.change(screen.getByLabelText('Proficiency for Java'),{target:{value:'4'}})
+  await waitFor(()=>expect(employeeSkillApi.update).toHaveBeenCalledWith(1,1,{proficiencyLevel:4}))
+  fireEvent.click(screen.getByText('Remove'))
+  await waitFor(()=>expect(employeeSkillApi.remove).toHaveBeenCalledWith(1,1))
+})
 
 it('dashboard renders loaded rows and applies 0/100 filters',async()=>{
   dashboardApi.rows.mockResolvedValue({data:[
@@ -52,6 +77,16 @@ it('employee list renders rows and handles empty and API errors',async()=>{
   employeeApi.list.mockRejectedValueOnce(new Error('network'))
   render(<EmployeesPage/>)
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load employees.')
+})
+
+it('edits and clears an employee current role',async()=>{
+  employeeApi.list.mockResolvedValue({data:{content:[{id:1,employeeNumber:'EMP-1',name:'Alex',department:'IT',status:'ACTIVE',currentRoleId:1,currentRoleName:'Developer'}]}})
+  render(<EmployeesPage/>)
+  expect(await screen.findByText('Alex')).toBeInTheDocument()
+  fireEvent.click(screen.getByText('Edit'))
+  fireEvent.change(screen.getByLabelText('Current Role'),{target:{value:''}})
+  fireEvent.click(screen.getByText('Update employee'))
+  await waitFor(()=>expect(employeeApi.update).toHaveBeenCalledWith(1,expect.objectContaining({currentRoleId:null})))
 })
 
 it('employee creation validates required fields and handles server error',async()=>{
@@ -101,7 +136,9 @@ it('gap display covers missing, met, 0 percent and 100 percent states',async()=>
     {roleId:3,roleName:'Incomplete Role',incomplete:true,gaps:[]}
   ]})
   render(<GapPage/>)
-  fireEvent.change(screen.getByLabelText('Employee ID'),{target:{value:'1'}})
+  await screen.findByText('Alex')
+  fireEvent.change(screen.getByLabelText('Employee'),{target:{value:'1'}})
+  fireEvent.change(screen.getByLabelText('Target Role'),{target:{value:'1'}})
   fireEvent.click(screen.getByText('Analyze'))
   expect(await screen.findByText('100%')).toBeInTheDocument()
   expect(screen.getByText('0%')).toBeInTheDocument()
@@ -112,9 +149,11 @@ it('gap display covers missing, met, 0 percent and 100 percent states',async()=>
 
 it('gap page handles missing employee and API errors',async()=>{
   render(<GapPage/>)
-  fireEvent.submit(screen.getByText('Analyze').closest('form'))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Employee ID is required.')
-  fireEvent.change(screen.getByLabelText('Employee ID'),{target:{value:'1'}})
+  const analyzeButton=await screen.findByText('Analyze')
+  fireEvent.submit(analyzeButton.closest('form'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Employee and target role are required.')
+  fireEvent.change(screen.getByLabelText('Employee'),{target:{value:'1'}})
+  fireEvent.change(screen.getByLabelText('Target Role'),{target:{value:'1'}})
   gapApi.analyze.mockRejectedValue({response:{data:{message:'Gap service unavailable'}}})
   fireEvent.click(screen.getByText('Analyze'))
   expect(await screen.findByRole('alert')).toHaveTextContent('Gap service unavailable')

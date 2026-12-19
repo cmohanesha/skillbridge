@@ -59,3 +59,27 @@
 **Rationale**: Maven is the approved backend build tool and Vite is the approved frontend development/test tool.
 
 **Alternatives considered**: No alternative build systems are needed for the approved scope.
+
+## SPEC-003 Decision: Optional singular Employee current role
+
+**Decision**: Add `Employee.currentRole` as an optional many-to-one relationship to `TargetRole`, while retaining the existing employee-target-role many-to-many collection for development assignments.
+
+**Rationale**: This represents one current role without breaking existing assignments or records. Existing rows remain valid with null.
+
+**Alternatives considered**: Reusing the target-role assignment collection as current role was rejected because it can represent multiple roles and cannot distinguish the current role.
+
+## SPEC-003 Decision: Separate POST and PUT employee-skill operations
+
+**Decision**: POST creates only, returns conflict for an existing `(employeeId, skillId)`, and PUT updates only an existing pair.
+
+**Rationale**: This makes create/update semantics explicit and uses the existing database unique constraint to prevent duplicates.
+
+**Alternatives considered**: Upsert-style POST was rejected because it does not clearly distinguish Save from Update and conflicts with expected duplicate prevention.
+
+## SPEC-003 Decision: Required roleId for explicit gap requests
+
+**Decision**: Use the existing `/employees/{employeeId}/gap-analysis` endpoint and make `roleId` required in the SPEC-003 UI contract. Preserve legacy omitted-roleId behavior as backward compatibility.
+
+**Rationale**: It avoids duplicate APIs, validates both selected IDs, and supports existing clients.
+
+**Alternatives considered**: A new gap endpoint or manual text IDs was rejected because they duplicate functionality and violate the internal-ID dropdown requirement.

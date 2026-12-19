@@ -12,6 +12,12 @@ export const skillApi = {
   update: (id, data) => client.put(`/skills/${id}`, data),
   remove: (id) => client.delete(`/skills/${id}`)
 }
+export const employeeSkillApi = {
+  list: (employeeId) => client.get(`/employees/${employeeId}/skills`),
+  assign: (employeeId, data) => client.post(`/employees/${employeeId}/skills`, data),
+  update: (employeeId, skillId, data) => client.put(`/employees/${employeeId}/skills/${skillId}`, data),
+  remove: (employeeId, skillId) => client.delete(`/employees/${employeeId}/skills/${skillId}`)
+}
 export const roleApi = {
   list: () => client.get('/target-roles'),
   create: (data) => client.post('/target-roles', data),

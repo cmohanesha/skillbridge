@@ -8,6 +8,16 @@
 
 **Input**: User description: "Build an Employee Skill Gap and Learning Path Tracker using Spec-Driven Development. Functional requirements include employee management, skill management, employee skill proficiency tracking, target role management, skill gap analysis, learning recommendations, and an employee readiness dashboard."
 
+## SPEC-003 Change Addendum
+
+**Change ID**: SPEC-003
+
+**Title**: Employee Role, Skill Assignment and Gap Analysis Fixes
+
+**Status**: Approved for specification update
+
+This change corrects existing employee, skill-assignment, and skill-gap behavior without creating a separate application or unrelated feature.
+
 ## Clarifications
 
 ### Session 2026-12-18
@@ -21,6 +31,7 @@
 ### Specification Update 2026-12-18
 
 - Added employee deletion with historical retention, technical-skill assignment, 1-to-5 proficiency validation, percentage-based readiness calculation, course completion tracking, measurable acceptance criteria for every functional requirement, non-functional requirements, and specification change tracking.
+- Added SPEC-003 for current-role selection, employee skill assignment, and corrected skill-gap calculations.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -131,6 +142,62 @@ A manager or learning administrator uses a dashboard to understand readiness acr
 
 ---
 
+### User Story 7 - Assign a Current Role to an Employee (Priority: P1)
+
+An authorized employee administrator selects a current target role for an employee while creating or editing that employee. The selected role is saved, displayed in employee details, and may be changed or cleared.
+
+**Why this priority**: Current role is required context for employee profiles and gap analysis.
+
+**Independent Test**: An administrator can create an employee with no role, create or edit an employee with an existing target role, and confirm the role remains visible after reopening the employee.
+
+**Acceptance Scenarios**:
+
+1. **Given** the employee create or edit screen is open, **When** target roles exist, **Then** a Current Role dropdown is visible and lists the existing target roles.
+2. **Given** no Current Role is selected, **When** the employee is created or updated, **Then** the employee is saved successfully with no current role.
+3. **Given** a target role is selected, **When** the employee is saved, **Then** that role is stored against the employee and shown in employee details.
+4. **Given** an employee already has a current role, **When** the employee edit screen is opened and saved, **Then** the selected role is preserved unless the user explicitly changes or clears it.
+5. **Given** a target role is no longer available or active, **When** employee details are viewed, **Then** the historical selected role remains identifiable without allowing it as a new selection.
+
+---
+
+### User Story 8 - Manage Employee Skills and Proficiency (Priority: P1)
+
+An authorized employee administrator opens Manage Skills for an employee, selects skills from the skill catalogue, and assigns or updates proficiency levels from 1 to 5. The administrator can remove assignments and review assigned skills in employee details.
+
+**Why this priority**: Employee skill assignments are the source data for gap analysis and readiness calculations.
+
+**Independent Test**: An administrator can assign, update, and remove a skill independently, and reopening the application still shows persisted assignments.
+
+**Acceptance Scenarios**:
+
+1. **Given** an employee is in the employee list, **When** the user views the row or actions, **Then** a Manage Skills button is visible.
+2. **Given** Manage Skills is opened, **When** catalogue skills are available, **Then** available skills are displayed in a screen or modal.
+3. **Given** a skill and proficiency level 1 through 5 are selected, **When** the assignment is saved, **Then** the employee-skill combination is persisted and shown in the employee details.
+4. **Given** a skill is already assigned, **When** its proficiency is changed and saved, **Then** the existing level is updated rather than duplicated.
+5. **Given** an assigned skill is selected for removal, **When** removal is confirmed, **Then** it is removed while the skill catalogue record remains available.
+6. **Given** an invalid proficiency level or duplicate employee-skill combination is submitted, **When** save is attempted, **Then** the system rejects the request and leaves existing assignments unchanged.
+
+---
+
+### User Story 9 - Select Employee and Role for Skill Gap Analysis (Priority: P1)
+
+A user performs Skill Gap Analysis by selecting an employee and target role from dropdowns populated by existing records. The analysis uses internal identifiers and shows skill-level gaps and the overall readiness percentage.
+
+**Why this priority**: A selectable, accurate analysis flow is the primary way users identify missing skills and readiness.
+
+**Independent Test**: A user can select an employee and target role, execute analysis, and verify skill-wise gaps and readiness against known proficiency and role requirements.
+
+**Acceptance Scenarios**:
+
+1. **Given** employees and target roles exist, **When** the Skill Gap Analysis screen is opened, **Then** Employee and Target Role dropdowns are populated from the backend.
+2. **Given** dropdown selections are made, **When** analysis is run, **Then** the request uses the selected employee and target-role internal identifiers.
+3. **Given** a required skill has no employee proficiency, **When** analysis is calculated, **Then** that employee skill is treated as level 0.
+4. **Given** required and current levels are known, **When** gap details are calculated, **Then** each gap equals the maximum of required level minus current level and zero.
+5. **Given** every required skill and employee proficiency is known, **When** readiness is calculated, **Then** the displayed percentage equals 100 multiplied by the sum of each minimum current/required level divided by the sum of required levels.
+6. **Given** a role has no required skills, **When** analysis is requested, **Then** the system identifies that readiness cannot be calculated and does not display a misleading percentage.
+
+---
+
 ### Edge Cases
 
 - An employee is assigned to multiple target roles with conflicting skill requirements; the system presents each role separately and a combined priority view.
@@ -140,6 +207,12 @@ A manager or learning administrator uses a dashboard to understand readiness acr
 - A learning recommendation is marked complete before reassessment; the system records completion but does not automatically change skill proficiency.
 - No learning resources are available for a gap; the system identifies the unmet skill and states that no recommendation is currently available.
 - Duplicate employee or skill records are attempted; the system detects matching key identifiers or names and provides a confirmation or merge decision.
+- An employee has no current role; employee creation remains valid and role-dependent gap analysis requires a separately selected target role.
+- A target role is changed or removed after being selected as an employee's current role; existing employee detail remains traceable and the unavailable role cannot be newly selected.
+- A duplicate employee-skill assignment is attempted; the system rejects it and displays the existing assignment.
+- A proficiency value is 0, negative, greater than 5, decimal, or nonnumeric; the system rejects it and leaves the employee-skill level unchanged.
+- A missing employee skill contributes zero only during gap and readiness calculation and does not create an assignment record unless the user assigns it.
+- A target role has no required skills or a zero-sum requirement set; skill-gap analysis reports that readiness is not applicable instead of dividing by zero.
 
 ## Requirements *(mandatory)*
 
@@ -176,6 +249,30 @@ A manager or learning administrator uses a dashboard to understand readiness acr
 - **FR-027**: System MUST recalculate affected skill gaps and target-role readiness immediately after an employee's proficiency changes or a target role's requirements change.
 - **FR-028**: System MUST allow only Administrators to create or update employee proficiency assessments.
 - **FR-029**: System MUST allow Administrators to curate learning catalog items and associate each item with one or more skills.
+- **SPEC-003-FR-001**: Employee Create and Edit screens MUST provide a visible Current Role dropdown.
+- **SPEC-003-FR-002**: The Current Role dropdown MUST be populated with existing target roles.
+- **SPEC-003-FR-003**: Saving an employee MUST persist the selected current target role when one is selected.
+- **SPEC-003-FR-004**: Employee Details MUST display the employee's current role.
+- **SPEC-003-FR-005**: Users authorized to edit employees MUST be able to change or clear the current role.
+- **SPEC-003-FR-006**: Current Role MUST be optional when creating an employee.
+- **SPEC-003-FR-007**: Employee lists MUST provide a Manage Skills action for each employee.
+- **SPEC-003-FR-008**: The Manage Skills action MUST open a skill-management screen or modal for the selected employee.
+- **SPEC-003-FR-009**: Manage Skills MUST display skills available from the skill catalogue.
+- **SPEC-003-FR-010**: Authorized users MUST be able to assign a catalogue skill to an employee.
+- **SPEC-003-FR-011**: Employee skill assignments MUST support a current proficiency integer from 1 through 5.
+- **SPEC-003-FR-012**: Authorized users MUST be able to update the proficiency of an existing employee-skill assignment.
+- **SPEC-003-FR-013**: Authorized users MUST be able to remove an employee-skill assignment.
+- **SPEC-003-FR-014**: Employee-skill assignments and proficiency levels MUST remain persisted across application restarts.
+- **SPEC-003-FR-015**: Employee Details MUST display each assigned skill and its current proficiency.
+- **SPEC-003-FR-016**: Skill Gap Analysis MUST provide an Employee dropdown instead of requiring manual Employee ID entry.
+- **SPEC-003-FR-017**: Skill Gap Analysis MUST provide a Target Role dropdown instead of requiring manual Target Role ID entry.
+- **SPEC-003-FR-018**: Both Skill Gap Analysis dropdowns MUST be populated using existing backend records.
+- **SPEC-003-FR-019**: Gap-analysis requests MUST use the internal database IDs represented by the selected employee and target role.
+- **SPEC-003-FR-020**: Each skill gap MUST equal the maximum of required level minus current level and zero.
+- **SPEC-003-FR-021**: A required employee skill with no current assignment or proficiency MUST be treated as proficiency 0 during analysis.
+- **SPEC-003-FR-022**: Overall readiness percentage MUST equal 100 multiplied by the sum of the minimum of current and required level for each skill divided by the sum of required levels.
+- **SPEC-003-FR-023**: Skill Gap Analysis MUST display skill-wise required level, current level, and gap.
+- **SPEC-003-FR-024**: Skill Gap Analysis MUST display one overall readiness percentage.
 
 ### Functional Acceptance Criteria
 
@@ -213,6 +310,24 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 | FR-028 | Only Administrators create or update proficiency assessments. | Managers and employees cannot alter proficiency. | Boundary attempt to set value 1 or 5 is authorized for an Administrator only. |
 | FR-029 | Administrators associate curated courses with skills. | Duplicate course-skill links or invalid skill IDs are rejected. | A course mapped to one skill and to many skills is supported. |
 
+### SPEC-003 Functional Acceptance Criteria
+
+| Requirement | Positive case | Negative case | Boundary case |
+|---|---|---|---|
+| SPEC-003-FR-001 / 002 | Create and edit employee screens show a Current Role dropdown populated by existing target roles. | No target roles exist or role data cannot be loaded, and a clear empty or unavailable state is shown. | The employee has no current role and the dropdown has no selection. |
+| SPEC-003-FR-003 / 005 | A selected current role is saved and can be changed or cleared. | An unavailable or unauthorized role is rejected and the existing role remains unchanged. | Removing the final role leaves the employee role value empty. |
+| SPEC-003-FR-004 / 006 | Employee Details displays a selected role, while creation succeeds without a role. | An invalid or deleted role reference is not displayed as an active selection. | An employee with no role shows an explicit not-assigned state. |
+| SPEC-003-FR-007 / 008 | Every employee row provides Manage Skills and opens its skill-management view. | No employee is selected or the employee no longer exists and no skill changes occur. | Managing an employee with no assigned skills shows an empty skill state. |
+| SPEC-003-FR-009 / 010 | Available catalogue skills can be selected and assigned. | Inactive or unavailable skills cannot be newly assigned. | Skill names at allowed length limits and one or many catalogue records are handled. |
+| SPEC-003-FR-011 / 012 | Proficiency 1, 2, 3, 4, and 5 are accepted and existing levels can be updated. | 0, 6, negative, decimal, text, or missing proficiency is rejected. | Values 1 and 5 are accepted at both boundaries. |
+| SPEC-003-FR-013 | A confirmed skill removal deletes only that employee-skill assignment. | Cancelled removal or a missing assignment leaves data unchanged. | Removing the final assigned skill leaves employee Details with an empty skill list. |
+| SPEC-003-FR-014 / 015 | Assigned skills and levels remain after restart and appear in Employee Details. | Duplicate assignment or invalid level is rejected without overwriting prior data. | One assigned skill and multiple assigned skills are both displayed. |
+| SPEC-003-FR-016 / 018 | Employee and target-role dropdowns load from existing backend records. | API failure or no records shows a clear unavailable or empty state. | A single record and a large list are selectable without manual identifier entry. |
+| SPEC-003-FR-017 / 019 | The selected employee and role internal IDs are used in the gap request. | Manual text, missing IDs, unknown IDs, or unauthorized selections are rejected. | Selecting the same employee and role repeatedly produces one current analysis. |
+| SPEC-003-FR-020 / 021 | Gap is required minus current, minimum zero, with missing skills treated as zero. | Negative current or required levels are rejected; missing employee and role data produces no calculated row. | Required 1/current 0 gives gap 1; required 5/current 5 gives gap 0. |
+| SPEC-003-FR-022 | Readiness is calculated from the specified sum formula. | Missing role requirements produce not-applicable rather than division by zero. | 0 percent and 100 percent readiness are accepted at the boundaries. |
+| SPEC-003-FR-023 / 024 | Skill-wise rows and the overall readiness percentage are both displayed. | A failed analysis does not show partial or stale gap data as successful. | A role with one skill and with many skills produces complete summaries. |
+
 ### Non-Functional Requirements
 
 - **NFR-001 REST and API**: The application MUST expose a RESTful API architecture, with consistent resource representations, HTTP methods, status codes, and error responses.
@@ -241,7 +356,8 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 
 ### Key Entities *(include if feature involves data)*
 
-- **Employee**: A person tracked in the workforce system; key attributes include employee identifier, name, organizational assignment, status, and target-role assignments.
+- **Employee**: A person tracked in the workforce system; key attributes include employee identifier, name, organizational assignment, status, current role, and target-role assignments.
+- **Employee Skill Assignment**: A unique employee-skill relationship; key attributes include employee, skill, current proficiency from 1 through 5, and persistence state.
 - **Skill**: A reusable capability in the catalog; key attributes include name, category, description, and status.
 - **Proficiency Assessment**: A dated employee-skill evaluation; key attributes include employee, skill, proficiency level, assessment date, assessor, and evidence or notes.
 - **Target Role**: A desired role or position; key attributes include name, description, status, and required skill-level mappings.
@@ -264,6 +380,10 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 - **SC-006**: 85 percent of pilot users report that learning recommendations clearly explain the skill and readiness benefit.
 - **SC-007**: No employee or skill data is disclosed through dashboard or detail views to a user lacking the required authorization.
 - **SC-008**: Administrators can reconcile duplicate or inactive employee and skill records without losing historical proficiency or gap information.
+- **SC-012**: At least 95 percent of tested employee create/edit flows preserve or correctly update the selected current role.
+- **SC-013**: In a usability test, 90 percent of users can assign or update an employee skill and proficiency in under 2 minutes.
+- **SC-014**: 100 percent of duplicate employee-skill assignments and invalid proficiency values are rejected in positive/negative test runs.
+- **SC-015**: 95 percent of tested gap analyses return the exact skill-wise gap and readiness percentage using the specified formulas.
 
 ## Assumptions
 
@@ -276,6 +396,10 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 - Historical proficiency, gap, role requirement, and learning progress records are retained and viewable according to organizational access rules.
 - A role readiness percentage is calculated by summing achieved levels, capped at each role requirement, divided by the sum of required levels and rounded to a whole percentage.
 - Employee deletion is a soft delete to preserve historical reports and auditability.
+- An employee has at most one current role; target-role assignments remain separately available for development and gap planning.
+- Skills assigned to an employee use a unique employee-skill relationship and persist independently of learning-resource progress.
+- Skill Gap Analysis uses employee and target-role identifiers selected from backend-backed dropdowns rather than free-text identifiers.
+- If a target role has no required skills, readiness is not applicable instead of a numeric result based on division by zero.
 
 ## Specification Change Log
 
@@ -285,3 +409,5 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 | 2026-12-18 | Added employee soft deletion, technical-skill assignment, 1-to-5 proficiency, percentage readiness, course tracking, measurable acceptance criteria, non-functional requirements, and change tracking. | Complete the requested functional scope and quality constraints. | FR-001 through FR-029; NFR-001 through NFR-009; SC-009 through SC-011 |
 | 2026-12-18 | Regenerated the Spring Boot backend and React/Vite frontend from the approved plan and tasks. | Deliver the implementation and verified tests while preserving specification traceability. | FR-001 through FR-029; NFR-001 through NFR-009; SC-001 through SC-011 |
 | 2026-12-18 | Added malformed-JSON 400 handling and transactional lazy-read behavior to test specifications. | Verify centralized exception handling and prevent 500 responses during gap, learning, role, and dashboard reads. | NFR-002, NFR-003, FR-011-FR-021 |
+| 2026-12-18 | Added SPEC-003 for current-role selection, employee skill assignment, and corrected gap-analysis selection and formulas. | Fix missing or incorrect employee role, skill-management, and gap-analysis behavior in the existing application. | SPEC-003-FR-001 through SPEC-003-FR-024; SC-012 through SC-015 |
+| 2026-12-18 | Implemented and verified SPEC-003 backend, frontend, and tests. | Deliver current-role, employee-skill, and dropdown-based gap-analysis fixes. | SPEC-003-FR-001 through SPEC-003-FR-024; SC-012 through SC-015 |

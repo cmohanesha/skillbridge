@@ -21,6 +21,9 @@ public class Employee {
     private Status status = Status.ACTIVE;
     @Column(name="deleted_at")
     private LocalDateTime deletedAt;
+    @ManyToOne
+    @JoinColumn(name="current_role_id")
+    private TargetRole currentRole;
     @OneToMany(mappedBy="employee", cascade=CascadeType.ALL, orphanRemoval=true)
     private Set<EmployeeSkill> skills = new HashSet<>();
     @ManyToMany
@@ -38,6 +41,7 @@ public class Employee {
     public String getDepartment(){return department;} public void setDepartment(String v){department=v;}
     public Status getStatus(){return status;} public void setStatus(Status v){status=v;}
     public LocalDateTime getDeletedAt(){return deletedAt;} public void setDeletedAt(LocalDateTime v){deletedAt=v;}
+    public TargetRole getCurrentRole(){return currentRole;} public void setCurrentRole(TargetRole v){currentRole=v;}
     public Set<EmployeeSkill> getSkills(){return skills;} public void setSkills(Set<EmployeeSkill> v){skills=v;}
     public Set<TargetRole> getTargetRoles(){return targetRoles;} public void setTargetRoles(Set<TargetRole> v){targetRoles=v;}
 }

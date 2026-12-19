@@ -17,6 +17,10 @@ public class EmployeeSkillController {
     @PostMapping public ResponseEntity<Response> assign(@PathVariable Long employeeId,@Valid @RequestBody Request request){
         return ResponseEntity.status(HttpStatus.CREATED).body(service.assign(employeeId,request));
     }
+    @PutMapping("/{skillId}") public Response update(@PathVariable Long employeeId,@PathVariable Long skillId,
+                                                     @Valid @RequestBody UpdateRequest request){
+        return service.update(employeeId,skillId,request);
+    }
     @DeleteMapping("/{skillId}") public ResponseEntity<Void> remove(@PathVariable Long employeeId,@PathVariable Long skillId){
         service.remove(employeeId,skillId); return ResponseEntity.noContent().build();
     }

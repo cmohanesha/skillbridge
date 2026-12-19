@@ -144,6 +144,15 @@ paths:
     parameters:
       - $ref: '#/components/parameters/EmployeeId'
       - $ref: '#/components/parameters/SkillId'
+    put:
+      tags: [Employee Skills]
+      summary: Update existing employee-skill proficiency
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeSkillUpdateRequest' } } } }
+      responses:
+        '200': { description: Proficiency updated, content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeSkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
     delete:
       tags: [Employee Skills]
       summary: Remove technical skill assignment
@@ -219,14 +228,16 @@ paths:
   /employees/{employeeId}/gap-analysis:
     get:
       tags: [Gap Analysis]
-      summary: Calculate all gap and readiness results for an employee
+      summary: Calculate gap and readiness for an employee and target role
       parameters:
         - $ref: '#/components/parameters/EmployeeId'
         - name: roleId
           in: query
-          schema: { type: integer, format: int64 }
+          description: Target-role internal database ID. Required for SPEC-003 UI calls; omitted is retained only for legacy all-assigned-roles behavior.
+          schema: { type: integer, format: int64, minimum: 1 }
       responses:
         '200': { description: Gap results, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RoleGapResponse' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '403': { $ref: '#/components/responses/Forbidden' }
   /learning-resources:
@@ -362,6 +373,7 @@ components:
         name: { type: string, minLength: 2, maxLength: 120 }
         department: { type: string, minLength: 2, maxLength: 100 }
         status: { type: string, enum: [ACTIVE, INACTIVE], default: ACTIVE }
+        currentRoleId: { type: integer, format: int64, minimum: 1, nullable: true }
     EmployeeUpdateRequest:
       allOf:
         - $ref: '#/components/schemas/EmployeeCreateRequest'
@@ -374,6 +386,8 @@ components:
         department: { type: string }
         status: { type: string, enum: [ACTIVE, INACTIVE] }
         deleted: { type: boolean }
+        currentRoleId: { type: integer, format: int64, nullable: true }
+        currentRoleName: { type: string, nullable: true }
     EmployeePage:
       type: object
       properties:
@@ -411,6 +425,12 @@ components:
       required: [skillId, proficiencyLevel]
       properties:
         skillId: { type: integer, format: int64, minimum: 1 }
+        proficiencyLevel: { type: integer, minimum: 1, maximum: 5 }
+        assessmentDate: { type: string, format: date }
+    EmployeeSkillUpdateRequest:
+      type: object
+      required: [proficiencyLevel]
+      properties:
         proficiencyLevel: { type: integer, minimum: 1, maximum: 5 }
         assessmentDate: { type: string, format: date }
     EmployeeSkillResponse:

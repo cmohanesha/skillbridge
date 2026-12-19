@@ -30,11 +30,27 @@ public class EmployeeSkillService {
         if(!skill.isActive()) throw new ApiException(HttpStatus.CONFLICT,"Skill is inactive");
         if(request.proficiencyLevel()<1 || request.proficiencyLevel()>5)
             throw new ApiException(HttpStatus.BAD_REQUEST,"Proficiency level must be from 1 to 5");
+        if(assessments.findByEmployeeIdAndSkillId(employeeId,request.skillId()).isPresent())
+            throw new ApiException(HttpStatus.CONFLICT,"Employee skill assignment already exists");
         LocalDate date=request.assessmentDate()==null?LocalDate.now():request.assessmentDate();
         if(date.isAfter(LocalDate.now())) throw new ApiException(HttpStatus.BAD_REQUEST,"Assessment date cannot be in the future");
-        EmployeeSkill es=assessments.findByEmployeeIdAndSkillId(employeeId,request.skillId()).orElse(new EmployeeSkill());
+        EmployeeSkill es=new EmployeeSkill();
         es.setEmployee(employee); es.setSkill(skill); es.setProficiencyLevel(request.proficiencyLevel());
         es.setAssessmentDate(date); es.setAssessedBy("ADMINISTRATOR");
+        return Response.from(assessments.save(es));
+    }
+    @Transactional
+    public Response update(Long employeeId,Long skillId,UpdateRequest request){
+        EmployeeSkill es=assessments.findByEmployeeIdAndSkillId(employeeId,skillId)
+            .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Employee skill not found"));
+        if(request.proficiencyLevel()<1 || request.proficiencyLevel()>5)
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Proficiency level must be from 1 to 5");
+        LocalDate date=request.assessmentDate()==null?LocalDate.now():request.assessmentDate();
+        if(date.isAfter(LocalDate.now()))
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Assessment date cannot be in the future");
+        es.setProficiencyLevel(request.proficiencyLevel());
+        es.setAssessmentDate(date);
+        es.setAssessedBy("ADMINISTRATOR");
         return Response.from(assessments.save(es));
     }
     @Transactional

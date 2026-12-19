@@ -14,17 +14,23 @@ import java.util.*;
 public class SkillGapService {
     private final EmployeeRepository employees;
     private final EmployeeSkillRepository employeeSkills;
-    public SkillGapService(EmployeeRepository employees,EmployeeSkillRepository employeeSkills){
-        this.employees=employees; this.employeeSkills=employeeSkills;
+    private final TargetRoleRepository roles;
+    public SkillGapService(EmployeeRepository employees,EmployeeSkillRepository employeeSkills,TargetRoleRepository roles){
+        this.employees=employees; this.employeeSkills=employeeSkills; this.roles=roles;
     }
     @Transactional(readOnly=true)
     public List<RoleGap> analyze(Long employeeId,Long roleId){
         Employee employee=employees.findByIdAndDeletedAtIsNull(employeeId)
             .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Employee not found"));
-        List<TargetRole> roles=roleId==null?new ArrayList<>(employee.getTargetRoles()):
-            employee.getTargetRoles().stream().filter(r->r.getId().equals(roleId)).toList();
-        if(roleId!=null && roles.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND,"Role assignment not found");
-        return roles.stream().map(role->analyzeRole(employee,role)).toList();
+        List<TargetRole> selectedRoles;
+        if(roleId==null){
+            selectedRoles=new ArrayList<>(employee.getTargetRoles());
+        }else{
+            TargetRole role=roles.findById(roleId)
+                .orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"Target role not found"));
+            selectedRoles=List.of(role);
+        }
+        return selectedRoles.stream().map(role->analyzeRole(employee,role)).toList();
     }
     private RoleGap analyzeRole(Employee employee,TargetRole role){
         if(role.getRequiredSkills().isEmpty())

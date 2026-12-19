@@ -8,6 +8,8 @@ public class EmployeeSkillDtos {
     public record Request(@NotNull Long skillId,
                           @NotNull @Min(1) @Max(5) Integer proficiencyLevel,
                           @PastOrPresent LocalDate assessmentDate) {}
+    public record UpdateRequest(@NotNull @Min(1) @Max(5) Integer proficiencyLevel,
+                                @PastOrPresent LocalDate assessmentDate) {}
     public record Response(Long employeeId, Long skillId, String skillName, Integer proficiencyLevel,
                            LocalDate assessmentDate, String assessedBy) {
         public static Response from(EmployeeSkill es) {

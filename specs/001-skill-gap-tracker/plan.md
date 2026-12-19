@@ -90,3 +90,46 @@ No constitution violations require justified exceptions.
 - PASS: DTO-based API contracts and centralized exceptions are specified.
 - PASS: Coverage verification and independent backend/frontend gates are documented.
 - PASS: Specification change management is documented in `specs/SPEC_CHANGELOG.md`.
+
+## SPEC-003 Technical Update
+
+**Change scope**: Employee current-role selection, employee skill assignment/update/removal, and dropdown-based gap analysis.
+
+**Current implementation assessment**:
+- `Employee` has a target-role many-to-many collection for assignments but no singular current-role relationship.
+- `EmployeeSkill` already has the unique `(employeeId, skillId)` constraint and proficiency 1-5 fields.
+- `EmployeeSkillController` supports GET, POST, and DELETE but not PUT.
+- `EmployeeService` and `EmployeeDtos` do not expose current role.
+- `SkillGapService` currently uses an optional roleId and checks membership in the employee's assigned roles. SPEC-003 requires the selected target role to exist and be validated independently.
+- `EmployeesPage` has create form and list actions but no current role or Manage Skills UI.
+- `GapPage` uses manual employee/role ID fields instead of backend-backed dropdowns.
+
+**Backend design**:
+1. Add an optional `Employee.currentRole` `@ManyToOne` relationship to `TargetRole` with nullable foreign key `current_role_id`. Preserve existing employees as null. Add indexes for current-role lookup if needed.
+2. Add `currentRoleId` and `currentRoleName` to employee create, update, and response DTOs. Keep existing JSON fields unchanged. Resolve `currentRoleId` during create/update and reject unknown or inactive role selection when a role is selected.
+3. Inject `TargetRoleRepository` into `EmployeeService`; create/update/get/list may return current-role summary data. Soft deletion remains unchanged.
+4. Keep employee skill APIs under the existing resource. POST creates only; if the employee-skill pair exists, return 409 conflict. PUT updates only an existing pair and validates proficiency 1-5. DELETE removes the existing pair.
+5. Add an optional `assessmentDate` but preserve the existing current-proficiency behavior. No duplicate assignment is permitted at service or database level.
+6. Extend the gap endpoint to require `roleId` for SPEC-003 UI calls while retaining legacy calls with `roleId` omitted for backward compatibility. Validate employee existence, target-role existence, active/inactive status policy, and at least one required skill.
+7. Calculate skill gap as `max(requiredLevel - currentLevel, 0)` and missing skill current level as 0. Calculate readiness by `round(100 * sum(min(currentLevel, requiredLevel)) / sum(requiredLevel))`; return not-applicable for zero required skill levels.
+
+**Frontend design**:
+1. Reuse `employeeApi`, `roleApi`, `skillApi`, `gapApi`, and add `employeeSkillApi` methods in `frontend/src/api/api.js`.
+2. Load target roles in `EmployeesPage`; add a Current Role select to create/edit state and display current-role summary in employee details or row expansion.
+3. Add Manage Skills action per employee and reuse a modal/page component instead of introducing duplicate skill management.
+4. Load the skill catalogue and employee assignments in the management view. Support 1-5 proficiency selection and Save/Update/Remove with loading, success, and error states.
+5. Replace manual GapPage ID inputs with employee and target-role dropdowns loaded from existing APIs. Send selected internal IDs to `gapApi.analyze`.
+6. Display skill-wise required/current/gap/state rows and overall readiness. Preserve loading, empty, and error states.
+
+**Backward compatibility**:
+- Existing employee DTO fields remain; current-role fields are additive.
+- Existing employee target-role assignment APIs remain unchanged.
+- Existing gap endpoint remains; omitted roleId retains legacy behavior, while SPEC-003 calls provide roleId.
+- Existing learning and dashboard endpoints are reused.
+
+**SPEC-003 design gates**:
+- PASS: No duplicate APIs introduced.
+- PASS: Existing entities and resources are reused.
+- PASS: Existing records remain valid when currentRole is null.
+- PASS: Database unique constraint prevents duplicate employee-skill assignments.
+- PASS: Frontend uses actual backend records and internal IDs.

@@ -15,8 +15,8 @@ class ControllerUnitTest {
         when(service.list(0,20)).thenReturn(org.springframework.data.domain.Page.empty());
         assertTrue(controller.list(0,20).getContent().isEmpty());
         controller.get(1L);
-        controller.create(new EmployeeDtos.CreateRequest("EMP-1","Alex","IT",com.skillbridge.tracker.entity.Employee.Status.ACTIVE));
-        controller.update(1L,new EmployeeDtos.UpdateRequest("EMP-1","Alex","IT",com.skillbridge.tracker.entity.Employee.Status.ACTIVE));
+        controller.create(new EmployeeDtos.CreateRequest("EMP-1","Alex","IT",com.skillbridge.tracker.entity.Employee.Status.ACTIVE,null));
+        controller.update(1L,new EmployeeDtos.UpdateRequest("EMP-1","Alex","IT",com.skillbridge.tracker.entity.Employee.Status.ACTIVE,null));
         controller.delete(1L);
     }
     @Test void skillAndEmployeeSkillControllersDelegate() {

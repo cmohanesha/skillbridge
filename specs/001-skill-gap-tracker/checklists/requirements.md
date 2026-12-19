@@ -31,4 +31,4 @@
 
 ## Notes
 
-- All validation items pass.
+- All validation items pass, including the SPEC-003 employee current-role, employee skill-management, and dropdown-based gap-analysis requirements.

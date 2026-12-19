@@ -39,6 +39,7 @@ class ComprehensiveBackendIntegrationTest {
         employeeSkills.deleteAll();
         for (Employee employee : employees.findAll()) {
             employee.setTargetRoles(new HashSet<>());
+            employee.setCurrentRole(null);
             employees.save(employee);
         }
         roles.deleteAll();
@@ -47,9 +48,16 @@ class ComprehensiveBackendIntegrationTest {
     }
 
     @Test void employeeCrudAndValidation() throws Exception {
+        com.skillbridge.tracker.entity.TargetRole currentRole=new com.skillbridge.tracker.entity.TargetRole();
+        currentRole.setName("Developer");
+        currentRole.setDescription("Backend developer");
+        currentRole.setStatus(com.skillbridge.tracker.entity.TargetRole.Status.ACTIVE);
+        currentRole=roles.save(currentRole);
         mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"employeeNumber\":\"EMP-1\",\"name\":\"Alex\",\"department\":\"IT\",\"status\":\"ACTIVE\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Alex"));
+                .content("{\"employeeNumber\":\"EMP-1\",\"name\":\"Alex\",\"department\":\"IT\",\"status\":\"ACTIVE\",\"currentRoleId\":"+currentRole.getId()+"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Alex"))
+                .andExpect(jsonPath("$.currentRoleId").value(currentRole.getId()))
+                .andExpect(jsonPath("$.currentRoleName").value("Developer"));
         mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"employeeNumber\":\"\",\"name\":\"\",\"department\":\"\",\"status\":\"ACTIVE\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors").isArray());
@@ -104,8 +112,11 @@ class ComprehensiveBackendIntegrationTest {
                 .content("{\"skillId\":"+skill.getId()+",\"proficiencyLevel\":1,\"assessmentDate\":\""+LocalDate.now()+"\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.proficiencyLevel").value(1));
         mvc.perform(post("/api/employees/"+employee.getId()+"/skills").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"skillId\":"+skill.getId()+",\"proficiencyLevel\":5,\"assessmentDate\":\""+LocalDate.now()+"\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.proficiencyLevel").value(5));
+                .content("{\"skillId\":"+skill.getId()+",\"proficiencyLevel\":2,\"assessmentDate\":\""+LocalDate.now()+"\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(put("/api/employees/"+employee.getId()+"/skills/"+skill.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"proficiencyLevel\":5,\"assessmentDate\":\""+LocalDate.now()+"\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.proficiencyLevel").value(5));
         mvc.perform(post("/api/employees/"+employee.getId()+"/skills").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"skillId\":"+skill.getId()+",\"proficiencyLevel\":0,\"assessmentDate\":\""+LocalDate.now()+"\"}"))
                 .andExpect(status().isBadRequest());
@@ -151,6 +162,18 @@ class ComprehensiveBackendIntegrationTest {
         mvc.perform(get("/api/employees/"+employee.getId()+"/gap-analysis"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].readinessPercentage").value(100))
                 .andExpect(jsonPath("$[0].gaps[0].state").value("MET"));
+        TargetRole independentRole=new TargetRole();
+        independentRole.setName("Independent Role");
+        independentRole.setDescription("Not assigned to employee");
+        independentRole.setStatus(TargetRole.Status.ACTIVE);
+        independentRole=roles.save(independentRole);
+        RoleRequiredSkill independentRequirement=new RoleRequiredSkill();
+        independentRequirement.setRole(independentRole);
+        independentRequirement.setSkill(java);
+        independentRequirement.setRequiredLevel(4);
+        roleSkills.save(independentRequirement);
+        mvc.perform(get("/api/employees/"+employee.getId()+"/gap-analysis").param("roleId",independentRole.getId().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].readinessPercentage").value(100));
         mvc.perform(get("/api/employees/"+employee.getId()+"/gap-analysis").param("roleId","999999"))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/employees/999999/gap-analysis")).andExpect(status().isNotFound());
