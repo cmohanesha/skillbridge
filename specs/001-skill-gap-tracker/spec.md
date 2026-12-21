@@ -18,6 +18,16 @@
 
 This change corrects existing employee, skill-assignment, and skill-gap behavior without creating a separate application or unrelated feature.
 
+## SPEC-004 Change Addendum
+
+**Change ID**: SPEC-004
+
+**Title**: Employee Readiness Dashboard, Learning Recommendations and Target Role Required Skills Enhancements
+
+**Status**: Approved for specification update
+
+This enhancement extends the existing SkillBridge application for clearer dashboard filtering, managed learning resources and progress, and role-level required-skill management. It does not create a separate application or duplicate module.
+
 ## Clarifications
 
 ### Session 2026-12-18
@@ -198,6 +208,65 @@ A user performs Skill Gap Analysis by selecting an employee and target role from
 
 ---
 
+### User Story 10 - Filter Employee Readiness by Role and Percentage (Priority: P1)
+
+A manager or administrator filters the readiness dashboard by target role and a minimum/maximum readiness range. The dashboard shows employee name, target role, readiness percentage, and skill gap count using current backend results.
+
+**Why this priority**: Clear filters are required for users to find employees needing development.
+
+**Independent Test**: The dashboard can load target roles, apply 0-100 defaults and custom ranges, reset filters, show loading/error/no-match states, and return only matching backend readiness rows.
+
+**Acceptance Scenarios**:
+
+1. **Given** target roles exist, **When** the dashboard opens, **Then** the Target Role dropdown is populated and the minimum and maximum readiness values default to 0 and 100.
+2. **Given** a role and readiness range are selected, **When** Apply is used, **Then** only matching employee readiness results are shown.
+3. **Given** no employees match, **When** Apply is used, **Then** an appropriate no-match message is displayed.
+4. **Given** minimum readiness is greater than maximum readiness or a value is outside 0-100, **When** Apply is used, **Then** validation errors are shown and no filter request is sent.
+5. **Given** filters have been changed, **When** Reset Filters is used, **Then** role selection is cleared and minimum/maximum restore to 0/100.
+6. **Given** dashboard data is loading or the backend request fails, **When** the dashboard is refreshed or filtered, **Then** loading and error states are displayed without stale or fabricated rows.
+
+---
+
+### User Story 11 - Manage and Track Learning Resources (Priority: P1)
+
+An authorized learning administrator maintains learning resources and associates them with one or more technical skills. Employees and managers receive only resources relevant to unmet skill requirements and can start or complete tracked learning.
+
+**Why this priority**: Learning resources and persisted progress are required to turn skill gaps into actionable learning paths.
+
+**Independent Test**: A resource can be created, edited, viewed, deleted, associated with skills, recommended for a gap, started, completed, and reloaded after refresh or restart.
+
+**Acceptance Scenarios**:
+
+1. **Given** an authorized administrator, **When** a learning resource is created with title and required catalog fields, **Then** the resource is saved and listed.
+2. **Given** a learning resource exists, **When** it is edited or deleted, **Then** its details or availability change while historical completed progress remains traceable.
+3. **Given** a resource is associated with a skill, **When** an employee's current proficiency is below that skill's required proficiency, **Then** the resource appears in recommendations.
+4. **Given** a recommended resource is in NOT_STARTED status, **When** Start Learning is selected, **Then** status changes to IN_PROGRESS and no duplicate progress record is created.
+5. **Given** a progress record is IN_PROGRESS, **When** Complete Learning is selected, **Then** status changes to COMPLETED and course completion does not change skill proficiency.
+6. **Given** an action is repeated or an invalid transition is attempted, **When** it is submitted, **Then** the system rejects or does not duplicate the action and displays a clear message.
+7. **Given** progress exists, **When** the page is refreshed or the backend restarts, **Then** completed and in-progress status remain available.
+8. **Given** learning progress records exist, **When** completion percentage is calculated, **Then** it equals completed resources divided by recommended or tracked resources multiplied by 100, rounded consistently.
+
+---
+
+### User Story 12 - Manage Target Role Required Skills (Priority: P1)
+
+An authorized administrator manages required skills for each target role through a dedicated role action. Required skill proficiency, updates, removals, and persistence feed gap analysis and readiness calculations.
+
+**Why this priority**: Required-role skill records define every dashboard and gap result.
+
+**Independent Test**: A role can have multiple catalogue skills assigned at levels 1-5, update/remove those records, restart, and verify gap and dashboard results reflect the changes.
+
+**Acceptance Scenarios**:
+
+1. **Given** a target role is listed, **When** its actions are viewed, **Then** a Manage Required Skills button is visible.
+2. **Given** Manage Required Skills is opened, **When** the catalogue loads, **Then** available skills and existing required skill assignments are displayed.
+3. **Given** a skill and required proficiency 1-5 are selected, **When** Save is used, **Then** the role-skill assignment is persisted.
+4. **Given** an existing role-skill assignment, **When** required proficiency is updated or removed, **Then** gap and readiness results use the latest requirement.
+5. **Given** the same skill is assigned twice to a role, **When** assignment is attempted, **Then** it is rejected without changing the existing assignment.
+6. **Given** a role requirement changes, **When** Skill Gap Analysis or the Readiness Dashboard is opened, **Then** the updated required levels are reflected.
+
+---
+
 ### Edge Cases
 
 - An employee is assigned to multiple target roles with conflicting skill requirements; the system presents each role separately and a combined priority view.
@@ -213,6 +282,14 @@ A user performs Skill Gap Analysis by selecting an employee and target role from
 - A proficiency value is 0, negative, greater than 5, decimal, or nonnumeric; the system rejects it and leaves the employee-skill level unchanged.
 - A missing employee skill contributes zero only during gap and readiness calculation and does not create an assignment record unless the user assigns it.
 - A target role has no required skills or a zero-sum requirement set; skill-gap analysis reports that readiness is not applicable instead of dividing by zero.
+- Minimum dashboard readiness is greater than maximum; the system rejects the filter and leaves results unchanged.
+- A target role has no employees matching the selected readiness range; the dashboard displays a no-match message.
+- A learning resource is associated with multiple skills; it may be recommended for every applicable unmet skill without duplicate progress records.
+- Duplicate learning progress for the same employee/resource is attempted; the system returns an existing record or conflict and does not create a second record.
+- Start is repeated for IN_PROGRESS or Complete is repeated for COMPLETED; the system does not duplicate data and explains the existing status.
+- A COMPLETED learning resource is later requested for a new recommendation; it remains completed and does not overwrite completion history.
+- A role required-skill pair is duplicated; the system rejects the duplicate and preserves the existing required level.
+- A role has required skills removed while historical gaps exist; existing gap history remains viewable and future calculations exclude removed requirements.
 
 ## Requirements *(mandatory)*
 
@@ -249,6 +326,43 @@ A user performs Skill Gap Analysis by selecting an employee and target role from
 - **FR-027**: System MUST recalculate affected skill gaps and target-role readiness immediately after an employee's proficiency changes or a target role's requirements change.
 - **FR-028**: System MUST allow only Administrators to create or update employee proficiency assessments.
 - **FR-029**: System MUST allow Administrators to curate learning catalog items and associate each item with one or more skills.
+- **SPEC-004-FR-DASH-001**: The readiness dashboard MUST replace manual Target Role ID entry with a dropdown populated from target-role records.
+- **SPEC-004-FR-DASH-002**: The minimum readiness filter MUST be labeled "Minimum Readiness (%)".
+- **SPEC-004-FR-DASH-003**: The maximum readiness filter MUST be labeled "Maximum Readiness (%)".
+- **SPEC-004-FR-DASH-004**: Readiness filters MUST accept integer values from 0 through 100.
+- **SPEC-004-FR-DASH-005**: Minimum Readiness MUST default to 0.
+- **SPEC-004-FR-DASH-006**: Maximum Readiness MUST default to 100.
+- **SPEC-004-FR-DASH-007**: Apply MUST filter readiness rows using the selected target role and readiness range.
+- **SPEC-004-FR-DASH-008**: Readiness rows MUST display employee name, target role, readiness percentage, and skill gap count.
+- **SPEC-004-FR-DASH-009**: The dashboard MUST provide Reset Filters.
+- **SPEC-004-FR-DASH-010**: The dashboard MUST display an explicit no-match message when filters return no employees.
+- **SPEC-004-FR-DASH-011**: Minimum Readiness MUST NOT exceed Maximum Readiness.
+- **SPEC-004-FR-LEARN-001**: The system MUST provide learning-resource management for create, view, edit, and delete operations.
+- **SPEC-004-FR-LEARN-002**: A learning resource MUST contain a unique Course ID, Course Title, Description, associated skill or skills, optional URL, and optional duration in hours.
+- **SPEC-004-FR-LEARN-003**: A learning resource MUST support association with one or more technical skills.
+- **SPEC-004-FR-LEARN-004**: Course recommendations MUST be generated from employee skill-gap records.
+- **SPEC-004-FR-LEARN-005**: A course MUST be recommended only for a skill whose current proficiency is lower than the required proficiency.
+- **SPEC-004-FR-LEARN-006**: Recommendations MUST display course title, associated skill, skill gap, description, learning status, and available actions.
+- **SPEC-004-FR-LEARN-007**: A NOT_STARTED recommendation MUST provide Start Learning.
+- **SPEC-004-FR-LEARN-008**: Start Learning MUST change NOT_STARTED to IN_PROGRESS.
+- **SPEC-004-FR-LEARN-009**: An IN_PROGRESS recommendation MUST provide Complete Learning.
+- **SPEC-004-FR-LEARN-010**: Complete Learning MUST change IN_PROGRESS to COMPLETED.
+- **SPEC-004-FR-LEARN-011**: Learning progress status and dates MUST be persisted for application and backend restart continuity.
+- **SPEC-004-FR-LEARN-012**: The system MUST calculate learning completion percentage as completed tracked resources divided by tracked resources, multiplied by 100.
+- **SPEC-004-FR-LEARN-013**: The system MUST prevent duplicate progress records for the same employee and learning resource.
+- **SPEC-004-FR-LEARN-014**: A COMPLETED learning status MUST remain completed after refresh or backend restart.
+- **SPEC-004-FR-LEARN-015**: The system MUST reject invalid status transitions and repeated terminal actions with clear messages.
+- **SPEC-004-FR-ROLE-001**: Each target role MUST provide Manage Required Skills.
+- **SPEC-004-FR-ROLE-002**: Required-skill management MUST load selectable skills from the existing skill catalogue.
+- **SPEC-004-FR-ROLE-003**: Required-skill management MUST support required proficiency levels from 1 through 5.
+- **SPEC-004-FR-ROLE-004**: A target role MUST support multiple required skills.
+- **SPEC-004-FR-ROLE-005**: Users authorized to manage roles MUST be able to update required proficiency.
+- **SPEC-004-FR-ROLE-006**: Users authorized to manage roles MUST be able to remove required skills.
+- **SPEC-004-FR-ROLE-007**: The system MUST prevent duplicate skill assignments for the same target role.
+- **SPEC-004-FR-ROLE-008**: Target-role required skills MUST be persisted and remain available after restart.
+- **SPEC-004-FR-ROLE-009**: Target Role Details MUST display required skills and proficiency levels.
+- **SPEC-004-FR-ROLE-010**: Skill Gap Analysis MUST use persisted role required-skill records.
+- **SPEC-004-FR-ROLE-011**: Employee Readiness Dashboard MUST use persisted role required-skill records.
 - **SPEC-003-FR-001**: Employee Create and Edit screens MUST provide a visible Current Role dropdown.
 - **SPEC-003-FR-002**: The Current Role dropdown MUST be populated with existing target roles.
 - **SPEC-003-FR-003**: Saving an employee MUST persist the selected current target role when one is selected.
@@ -328,6 +442,58 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 | SPEC-003-FR-022 | Readiness is calculated from the specified sum formula. | Missing role requirements produce not-applicable rather than division by zero. | 0 percent and 100 percent readiness are accepted at the boundaries. |
 | SPEC-003-FR-023 / 024 | Skill-wise rows and the overall readiness percentage are both displayed. | A failed analysis does not show partial or stale gap data as successful. | A role with one skill and with many skills produces complete summaries. |
 
+### SPEC-004 Functional Acceptance Criteria
+
+#### Dashboard
+
+| Requirement | Positive case | Negative case | Boundary case |
+|---|---|---|---|
+| SPEC-004-FR-DASH-001 | Target Role dropdown loads existing roles and sends the selected role ID. | Role API failure or no roles shows a clear empty or error state. | A single role and a large role list are both selectable. |
+| SPEC-004-FR-DASH-002 / 003 | Readiness controls display the exact minimum and maximum labels. | Renamed fields are not confused with role ID inputs. | 0 and 100 remain valid labels and values. |
+| SPEC-004-FR-DASH-004 | Values from 0 through 100 are accepted. | Nonnumeric, negative, or above-100 values are rejected. | 0 and 100 are accepted. |
+| SPEC-004-FR-DASH-005 / 006 | Minimum initializes at 0 and maximum at 100. | Existing stale filter values are not reused after reset. | Opening and resetting both preserve 0/100 defaults. |
+| SPEC-004-FR-DASH-007 | Apply sends the selected role and range and renders matching backend rows. | Invalid range or API failure produces no fabricated result rows. | Boundary ranges 0/100 and exact 50/50 are tested. |
+| SPEC-004-FR-DASH-008 | Rows show employee name, target role, readiness percentage, and skill gap count. | Missing or stale fields are not displayed as successful data. | Zero gap count and 0/100 readiness are displayed correctly. |
+| SPEC-004-FR-DASH-009 | Reset restores role selection to none and 0/100 range. | Reset does not issue a change to persisted employee data. | Repeated reset is harmless. |
+| SPEC-004-FR-DASH-010 | No-match results show an explicit no-match message. | Loading or error states are not mistaken for no-match results. | Empty result at 0/100 and a narrow range are both handled. |
+| SPEC-004-FR-DASH-011 | Minimum <= maximum is accepted. | Minimum greater than maximum is rejected with a clear error. | Minimum equal to maximum is accepted. |
+
+#### Learning
+
+| Requirement | Positive case | Negative case | Boundary case |
+|---|---|---|---|
+| SPEC-004-FR-LEARN-001 | Administrators create, view, edit, and delete learning resources. | Invalid or missing resource data is rejected. | Empty and maximum-length descriptions are handled. |
+| SPEC-004-FR-LEARN-002 | Resource stores Course ID, title, description, skills, optional URL, and optional duration. | Missing title, duplicate Course ID, or invalid duration is rejected. | Duration 0 or negative is rejected; positive fractional or whole hours are validated consistently. |
+| SPEC-004-FR-LEARN-003 | A resource supports one or multiple skill associations. | Unknown or duplicate skill association is rejected. | One skill and maximum allowed skill associations are supported. |
+| SPEC-004-FR-LEARN-004 | Recommendations are generated from current skill gaps. | No gap or unavailable resource produces no recommendation. | Exact proficiency and missing proficiency are handled differently. |
+| SPEC-004-FR-LEARN-005 | Courses appear only for current proficiency below required proficiency. | Equal or higher proficiency does not produce a recommendation. | Gap 1 and gap 4 produce accurate inclusion. |
+| SPEC-004-FR-LEARN-006 | Recommendation shows title, skill, gap, description, status, and actions. | Missing resource or stale progress is not shown as current. | NOT_STARTED, IN_PROGRESS, and COMPLETED all display correctly. |
+| SPEC-004-FR-LEARN-007 | Start Learning is available for NOT_STARTED. | Start is hidden or rejected for IN_PROGRESS/COMPLETED. | Repeated Start does not create a duplicate. |
+| SPEC-004-FR-LEARN-008 | NOT_STARTED changes to IN_PROGRESS. | Invalid repeat or reverse transition is rejected. | One transition from NOT_STARTED is successful. |
+| SPEC-004-FR-LEARN-009 | Complete Learning is available for IN_PROGRESS. | Complete is hidden or rejected for NOT_STARTED/COMPLETED. | Repeated Complete is harmless or clearly rejected. |
+| SPEC-004-FR-LEARN-010 | IN_PROGRESS changes to COMPLETED. | Completed status is not changed to IN_PROGRESS. | Completing the final resource produces 100 percent. |
+| SPEC-004-FR-LEARN-011 | Progress status and dates persist. | Invalid progress data is not stored. | Progress remains after refresh and backend restart. |
+| SPEC-004-FR-LEARN-012 | Completion percentage equals completed divided by tracked resources multiplied by 100. | No tracked resources do not show 100 percent or divide by zero. | 0 percent, partial percentage, and 100 percent are accurate. |
+| SPEC-004-FR-LEARN-013 | Same employee/resource has one progress record. | Duplicate POST or repeated action is rejected or deduplicated. | First and repeated create are distinguishable. |
+| SPEC-004-FR-LEARN-014 | COMPLETED remains completed after restart. | No action can downgrade completed progress. | Repeated access does not alter completion. |
+| SPEC-004-FR-LEARN-015 | Invalid transitions show clear messages. | NOT_STARTED-to-COMPLETED or COMPLETED-to-IN_PROGRESS is rejected. | Valid transition boundaries are accepted only. |
+
+#### Target Role Required Skills
+
+| Requirement | Positive case | Negative case | Boundary case |
+|---|---|---|---|
+| SPEC-004-FR-ROLE-001 | Every target role has Manage Required Skills. | Missing role or role access does not expose an invalid control. | Role list of zero or many works. |
+| SPEC-004-FR-ROLE-002 | Catalogue skills are selectable in required-skill management. | Inactive or unknown skills are not available or are rejected. | One and many catalogue skills are selectable. |
+| SPEC-004-FR-ROLE-003 | Required proficiency 1-5 is accepted. | 0, 6, negative, decimal, or missing values are rejected. | 1 and 5 are accepted. |
+| SPEC-004-FR-ROLE-004 | Multiple required skills can be assigned to a role. | Invalid or duplicate skill assignments are rejected. | One skill and multiple skills are supported. |
+| SPEC-004-FR-ROLE-005 | Existing required proficiency updates. | Unknown assignment or invalid level leaves existing value unchanged. | Updating to 1 or 5 is accepted. |
+| SPEC-004-FR-ROLE-006 | Required skill removal deletes only that role-skill record. | Unknown or cancelled removal leaves records unchanged. | Removing the final required skill leaves role incomplete. |
+| SPEC-004-FR-ROLE-007 | Duplicate role-skill assignment is rejected. | Repeating or case-varying equivalent assignment does not create a duplicate. | The existing pair remains unchanged. |
+| SPEC-004-FR-ROLE-008 | Required skills persist across restart. | Invalid or unauthorized changes are not stored. | Empty and populated role requirements persist. |
+| SPEC-004-FR-ROLE-009 | Target Role Details show required skills and levels. | Missing data shows an explicit empty state. | One and many required skills are displayed. |
+| SPEC-004-FR-ROLE-010 | Gap Analysis uses current persisted required skills. | Stale role requirements are not used silently. | 1/5 and missing employee proficiency produce formula-accurate results. |
+| SPEC-004-FR-ROLE-011 | Dashboard readiness uses current persisted role requirements. | Filtered dashboard does not use stale or unrelated role requirements. | 0 and 100 readiness remain accurate. |
+
 ### Non-Functional Requirements
 
 - **NFR-001 REST and API**: The application MUST expose a RESTful API architecture, with consistent resource representations, HTTP methods, status codes, and error responses.
@@ -363,6 +529,9 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 - **Target Role**: A desired role or position; key attributes include name, description, status, and required skill-level mappings.
 - **Skill Gap**: A calculated comparison for an employee against a target role; key attributes include employee, role, skill, required level, current level, gap, status, and calculation date.
 - **Learning Recommendation**: A suggested learning action for closing a skill gap; key attributes include employee, skill, priority, availability, status, and progress.
+- **Learning Resource**: A course or learning item; key attributes include Course ID, title, description, associated skills, optional URL, optional duration in hours, and availability.
+- **Learning Progress**: An employee-resource relationship; key attributes include employee, resource, status, started date, completed date, and unique employee/resource identity.
+- **Role Required Skill**: A target-role skill requirement; key attributes include target role, skill, required proficiency from 1 through 5, and unique role/skill identity.
 - **Readiness Summary**: An aggregate view for an employee and target role; key attributes include readiness percentage, gaps, completed actions, and latest calculation date.
 
 ## Success Criteria *(mandatory)*
@@ -384,6 +553,11 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 - **SC-013**: In a usability test, 90 percent of users can assign or update an employee skill and proficiency in under 2 minutes.
 - **SC-014**: 100 percent of duplicate employee-skill assignments and invalid proficiency values are rejected in positive/negative test runs.
 - **SC-015**: 95 percent of tested gap analyses return the exact skill-wise gap and readiness percentage using the specified formulas.
+- **SC-016**: 95 percent of dashboard filter tests return only the employee rows within the selected target role and readiness range.
+- **SC-017**: 95 percent of learning recommendation tests match only skills with current proficiency below required proficiency.
+- **SC-018**: 100 percent of valid NOT_STARTED-to-IN_PROGRESS and IN_PROGRESS-to-COMPLETED transitions persist successfully.
+- **SC-019**: 100 percent of duplicate learning progress records and invalid status transitions are rejected or deduplicated in test runs.
+- **SC-020**: 95 percent of target-role required-skill test changes immediately affect gap and dashboard results.
 
 ## Assumptions
 
@@ -400,6 +574,10 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 - Skills assigned to an employee use a unique employee-skill relationship and persist independently of learning-resource progress.
 - Skill Gap Analysis uses employee and target-role identifiers selected from backend-backed dropdowns rather than free-text identifiers.
 - If a target role has no required skills, readiness is not applicable instead of a numeric result based on division by zero.
+- Dashboard readiness filters use inclusive minimum and maximum values from 0 through 100.
+- Learning completion percentage uses completed tracked resource records as numerator and all tracked or recommended resource records in scope as denominator.
+- Learning resource duration, when provided, is a positive nonnegative hours value; URL is optional and stored as descriptive resource information.
+- Target-role required skills are separate from employee assigned skills and are the source for readiness and gap calculations.
 
 ## Specification Change Log
 
@@ -411,3 +589,6 @@ Each acceptance criterion applies to its referenced requirement and must pass be
 | 2026-12-18 | Added malformed-JSON 400 handling and transactional lazy-read behavior to test specifications. | Verify centralized exception handling and prevent 500 responses during gap, learning, role, and dashboard reads. | NFR-002, NFR-003, FR-011-FR-021 |
 | 2026-12-18 | Added SPEC-003 for current-role selection, employee skill assignment, and corrected gap-analysis selection and formulas. | Fix missing or incorrect employee role, skill-management, and gap-analysis behavior in the existing application. | SPEC-003-FR-001 through SPEC-003-FR-024; SC-012 through SC-015 |
 | 2026-12-18 | Implemented and verified SPEC-003 backend, frontend, and tests. | Deliver current-role, employee-skill, and dropdown-based gap-analysis fixes. | SPEC-003-FR-001 through SPEC-003-FR-024; SC-012 through SC-015 |
+| 2026-12-19 | Updated the technical plan and API contracts for SPEC-004 dashboard, learning, and target-role required-skills enhancements. | Preserve existing modules while defining the approved backend and frontend design. | SPEC-004-FR-DASH-001 through SPEC-004-FR-DASH-011; SPEC-004-FR-LEARN-001 through SPEC-004-FR-LEARN-015; SPEC-004-FR-ROLE-001 through SPEC-004-FR-ROLE-011 |
+| 2026-12-19 | Added SPEC-004 dashboard, learning, and target-role required-skills enhancement specification. | Improve dashboard filtering, learning progress and recommendations, and role requirement management. | SPEC-004-FR-DASH-001 through SPEC-004-FR-DASH-011; SPEC-004-FR-LEARN-001 through SPEC-004-FR-LEARN-015; SPEC-004-FR-ROLE-001 through SPEC-004-FR-ROLE-011; SC-016 through SC-020 |
+| 2026-12-21 | Expanded backend JUnit 5 and Mockito coverage for employee, role, skill, gap, learning, and dashboard scenarios. | Restore the Maven JaCoCo quality gate and maintain at least 90 percent line coverage. | NFR-006; FR-001 through FR-029; SPEC-003-FR-001 through SPEC-003-FR-024; SPEC-004-FR-DASH-001 through SPEC-004-FR-DASH-011; SPEC-004-FR-LEARN-001 through SPEC-004-FR-LEARN-015; SPEC-004-FR-ROLE-001 through SPEC-004-FR-ROLE-011 |

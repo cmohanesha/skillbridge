@@ -15,7 +15,15 @@ public class SampleDataConfig {
                                  EmployeeSkillRepository employeeSkills,TargetRoleRepository roles,
                                  LearningResourceRepository resources){
         return args->{
-            if(skills.count()>0) return;
+            if(skills.count()>0){
+                for(LearningResource resource:resources.findAll()){
+                    if(resource.getCourseId()==null||resource.getCourseId().isBlank()){
+                        resource.setCourseId("COURSE-"+resource.getId());
+                    }
+                    resources.save(resource);
+                }
+                return;
+            }
             Skill java=new Skill(); java.setName("Java"); java.setCategory("Technical"); java.setDescription("Java programming"); java.setActive(true);
             Skill spring=new Skill(); spring.setName("Spring Boot"); spring.setCategory("Technical"); spring.setDescription("Spring application development"); spring.setActive(true);
             Skill react=new Skill(); react.setName("React"); react.setCategory("Technical"); react.setDescription("React user interface development"); react.setActive(true);
@@ -34,8 +42,8 @@ public class SampleDataConfig {
             role=roles.save(role);
             employee.getTargetRoles().add(role); employees.save(employee);
 
-            LearningResource javaCourse=new LearningResource(); javaCourse.setTitle("Advanced Java"); javaCourse.setProvider("Internal Academy"); javaCourse.setUrl("https://example.org/java"); javaCourse.setDescription("Advanced Java course"); javaCourse.setActive(true); javaCourse.setSkills(Set.of(java));
-            LearningResource springCourse=new LearningResource(); springCourse.setTitle("Spring Boot Fundamentals"); springCourse.setProvider("Internal Academy"); springCourse.setUrl("https://example.org/spring"); springCourse.setDescription("Spring Boot course"); springCourse.setActive(true); springCourse.setSkills(Set.of(spring));
+            LearningResource javaCourse=new LearningResource(); javaCourse.setCourseId("JAVA-ADV-001"); javaCourse.setTitle("Advanced Java"); javaCourse.setProvider("Internal Academy"); javaCourse.setUrl("https://example.org/java"); javaCourse.setDescription("Advanced Java course"); javaCourse.setDurationHours(8.0); javaCourse.setActive(true); javaCourse.setSkills(Set.of(java));
+            LearningResource springCourse=new LearningResource(); springCourse.setCourseId("SPRING-BOOT-001"); springCourse.setTitle("Spring Boot Fundamentals"); springCourse.setProvider("Internal Academy"); springCourse.setUrl("https://example.org/spring"); springCourse.setDescription("Spring Boot course"); springCourse.setDurationHours(6.0); springCourse.setActive(true); springCourse.setSkills(Set.of(spring));
             resources.save(javaCourse); resources.save(springCourse);
         };
     }

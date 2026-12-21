@@ -11,6 +11,27 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class SkillGapServiceTest {
+    @Test void calculatesExceededAndSelectedRoleReadiness() {
+        EmployeeRepository employees=mock(EmployeeRepository.class);
+        EmployeeSkillRepository employeeSkills=mock(EmployeeSkillRepository.class);
+        TargetRoleRepository roles=mock(TargetRoleRepository.class);
+        Employee employee=new Employee(); employee.setId(1L);
+        TargetRole role=new TargetRole(); role.setId(2L); role.setName("Senior");
+        Skill skill=new Skill(); skill.setId(10L); skill.setName("Java");
+        RoleRequiredSkill required=new RoleRequiredSkill(); required.setRole(role); required.setSkill(skill); required.setRequiredLevel(3);
+        role.setRequiredSkills(Set.of(required)); employee.setTargetRoles(Set.of(role));
+        EmployeeSkill assessment=new EmployeeSkill(); assessment.setSkill(skill); assessment.setProficiencyLevel(5);
+        when(employees.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(employee));
+        when(roles.findById(2L)).thenReturn(Optional.of(role));
+        when(employeeSkills.findByEmployeeIdAndSkillId(1L,10L)).thenReturn(Optional.of(assessment));
+        var selected=new SkillGapService(employees,employeeSkills,roles).analyze(1L,2L);
+        assertEquals(100,selected.get(0).readinessPercentage());
+        assertEquals("EXCEEDED",selected.get(0).gaps().get(0).state());
+        var allRoles=new SkillGapService(employees,employeeSkills,roles).analyze(1L,null);
+        assertEquals(1,allRoles.size());
+        assertThrows(com.skillbridge.tracker.exception.ApiException.class,
+            ()->new SkillGapService(employees,employeeSkills,roles).analyze(99L,2L));
+    }
     @Test
     void calculatesMissingAndMetAndExceededReadiness() {
         EmployeeRepository employees=mock(EmployeeRepository.class);

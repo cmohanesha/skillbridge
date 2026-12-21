@@ -21,7 +21,11 @@ public class DashboardService {
     }
     @Transactional(readOnly=true)
     public List<DashboardRow> rows(Long roleId,Integer minimumPercentage,Integer maximumPercentage,Long skillId){
-        if(minimumPercentage!=null && maximumPercentage!=null && minimumPercentage>maximumPercentage)
+        int minimum = minimumPercentage == null ? 0 : minimumPercentage;
+        int maximum = maximumPercentage == null ? 100 : maximumPercentage;
+        if(minimum<0 || minimum>100 || maximum<0 || maximum>100)
+            throw new com.skillbridge.tracker.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"Percentage range must be from 0 to 100");
+        if(minimum>maximum)
             throw new com.skillbridge.tracker.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"Minimum percentage cannot exceed maximum percentage");
         List<DashboardRow> rows=new ArrayList<>();
         for(Employee employee:employees.findAll()){
@@ -30,8 +34,7 @@ public class DashboardService {
                 if(roleId!=null&&!role.getId().equals(roleId)) continue;
                 var roleGap=gapService.analyze(employee.getId(),role.getId()).get(0);
                 if(roleGap.incomplete()) continue;
-                if(minimumPercentage!=null && roleGap.readinessPercentage()<minimumPercentage) continue;
-                if(maximumPercentage!=null && roleGap.readinessPercentage()>maximumPercentage) continue;
+                if(roleGap.readinessPercentage()<minimum || roleGap.readinessPercentage()>maximum) continue;
                 if(skillId!=null){
                     boolean hasSkill=role.getRequiredSkills().stream().anyMatch(r->r.getSkill().getId().equals(skillId));
                     if(!hasSkill) continue;

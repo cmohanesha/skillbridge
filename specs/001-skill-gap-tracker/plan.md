@@ -133,3 +133,53 @@ No constitution violations require justified exceptions.
 - PASS: Existing records remain valid when currentRole is null.
 - PASS: Database unique constraint prevents duplicate employee-skill assignments.
 - PASS: Frontend uses actual backend records and internal IDs.
+
+## SPEC-004 Post-Design Check
+
+- PASS: Dashboard design defaults minimum to 0 and maximum to 100 and validates 0 <= minimum <= maximum <= 100.
+- PASS: Dashboard, gap analysis, and readiness share the approved readiness formula.
+- PASS: Learning resource CRUD reuses existing LearningResource and LearningController surfaces.
+- PASS: Learning progress reuse existing EmployeeLearningProgress and unique employee/resource constraint.
+- PASS: Target-role required-skill CRUD reuses RoleRequiredSkill and existing target-role APIs.
+- PASS: Frontend design replaces manual dashboard and learning inputs with backend-backed dropdowns/selectors where applicable.
+
+## SPEC-004 Technical Update
+
+**Change scope**: Employee readiness filtering, learning-resource management and progress, and target-role required-skill management.
+
+**Current implementation assessment**:
+- `DashboardController` accepts optional roleId/minimum/maximum and returns role-gap rows, but the frontend sends manual role ID text and does not default minimum/maximum or reset filters.
+- `LearningResource` lacks `courseId` and duration fields; `provider` and `url` are currently model constraints that may be stricter than the specification's optional URL/duration requirements.
+- `LearningController` supports list/create, recommendations, progress list/create/update, but no update/delete resource endpoints and no explicit start/complete transition endpoints.
+- `EmployeeLearningProgress` already has status and a unique `(employeeId, learningResourceId)` constraint. It also supports CANCELED, which may remain backward-compatible but must not replace the SPEC-004 NOT_STARTED -> IN_PROGRESS -> COMPLETED workflow.
+- `RoleRequiredSkill` exists and is part of role creation/update, but there are no explicit GET/POST/PUT/DELETE APIs for role-required-skill records.
+- `RolesPage` creates roles but does not provide required-skill management.
+- `LearningPage` uses manual employee ID entry and exposes generic update progress, while no learning-resource management UI exists.
+
+**Backend design**:
+1. Repair `DashboardController` and `DashboardService` so minimum and maximum default to 0 and 100 when omitted, validate 0 <= minimum <= maximum <= 100, accept target role ID, and apply the existing approved readiness formula to assigned target-role rows.
+2. Add full learning-resource CRUD by reusing `LearningResource`, `LearningResourceRepository`, `LearningService`, and `LearningController`; add unique course identifier and duration fields. Keep provider/backward compatibility but treat URL and duration as optional in the SPEC-004 DTO contract.
+3. Keep one `EmployeeLearningProgress` record per employee/resource through the existing unique constraint. Add explicit Start and Complete operations or explicit status transition validation over existing PUT. Start allows only NOT_STARTED -> IN_PROGRESS; Complete allows only IN_PROGRESS -> COMPLETED; repeated actions do not create duplicates and completed records remain persisted.
+4. Add explicit role-required-skill operations under existing target-role resources, reusing `RoleRequiredSkill`, `TargetRole`, and `RoleRequiredSkillRepository`. Support GET list, POST add, PUT update, and DELETE remove with duplicate and 1-5 validation.
+5. Use one shared readiness calculation in `SkillGapService` for gap analysis and dashboard filtering. Recommendations use role required skills and employee skills: only current level < required level produces a gap/course recommendation.
+6. Preserve existing REST paths and response fields. Add additive fields and endpoints rather than replacing existing dashboard, learning, or role resources.
+
+**Frontend design**:
+1. Replace DashboardPage role ID input with a target-role dropdown loaded from `/api/target-roles`; default minimum and maximum to 0 and 100; add Apply and Reset; display loading, validation, API error, no-match, employee name, role, readiness, and gap count.
+2. Add Learning Resource management to the existing learning surface using existing `/api/learning-resources` CRUD resources; add course title, description, skills, URL, and duration fields.
+3. Update LearningPage to use existing employee selection or persisted employee context, show status-specific Start/Complete actions, completion percentage, duplicate-safe behavior, loading, and errors.
+4. Update RolesPage or role details to add Manage Required Skills, skill catalogue selection, required levels 1-5, update/remove actions, and empty/loading/error states.
+5. Reuse existing `dashboardApi`, `learningApi`, `roleApi`, `skillApi`, and employee/skill APIs; do not introduce duplicate services or controllers.
+
+**Backward compatibility**:
+- Existing dashboard parameters and response fields remain.
+- Existing learning-resource fields and status values remain readable; CANCELED remains a legacy value unless specifically removed by a separate change.
+- Existing target-role create/update nested required-skills behavior remains valid; explicit role-required-skill endpoints add independent management.
+- Existing gap and employee-skill APIs remain unchanged.
+
+**SPEC-004 design gates**:
+- PASS: No duplicate modules or services introduced.
+- PASS: Dashboard and gap analysis use the same approved readiness formula.
+- PASS: Learning recommendations compare current and required levels directly.
+- PASS: Progress transitions use the existing persisted entity and unique constraint.
+- PASS: Required role skills use the existing RoleRequiredSkill entity and repository.

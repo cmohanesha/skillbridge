@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -31,6 +33,7 @@ class ComprehensiveBackendIntegrationTest {
     @Autowired LearningResourceRepository resources;
     @Autowired EmployeeLearningProgressRepository progress;
     @Autowired ObjectMapper mapper;
+    @Autowired JdbcTemplate jdbc;
 
     @BeforeEach void clean() {
         progress.deleteAll();
@@ -53,11 +56,27 @@ class ComprehensiveBackendIntegrationTest {
         currentRole.setDescription("Backend developer");
         currentRole.setStatus(com.skillbridge.tracker.entity.TargetRole.Status.ACTIVE);
         currentRole=roles.save(currentRole);
-        mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
+        MvcResult employeeCreate=mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"employeeNumber\":\"EMP-1\",\"name\":\"Alex\",\"department\":\"IT\",\"status\":\"ACTIVE\",\"currentRoleId\":"+currentRole.getId()+"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.name").value("Alex"))
                 .andExpect(jsonPath("$.currentRoleId").value(currentRole.getId()))
-                .andExpect(jsonPath("$.currentRoleName").value("Developer"));
+                .andExpect(jsonPath("$.currentRoleName").value("Developer")).andReturn();
+        long employeeId=mapper.readTree(employeeCreate.getResponse().getContentAsString()).get("id").longValue();
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM employee_target_roles WHERE employee_id = ? AND role_id = ?",
+                Integer.class, employeeId, currentRole.getId()));
+
+        com.skillbridge.tracker.entity.TargetRole nextRole=new com.skillbridge.tracker.entity.TargetRole();
+        nextRole.setName("Analyst");
+        nextRole.setDescription("Data analyst");
+        nextRole.setStatus(com.skillbridge.tracker.entity.TargetRole.Status.ACTIVE);
+        nextRole=roles.save(nextRole);
+        mvc.perform(put("/api/employees/"+employeeId).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeNumber\":\"EMP-1\",\"name\":\"Alex\",\"department\":\"IT\",\"status\":\"ACTIVE\",\"currentRoleId\":"+nextRole.getId()+"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.currentRoleId").value(nextRole.getId()));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM employee_target_roles WHERE employee_id = ? AND role_id = ?",
+                Integer.class, employeeId, currentRole.getId()));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM employee_target_roles WHERE employee_id = ? AND role_id = ?",
+                Integer.class, employeeId, nextRole.getId()));
         mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"employeeNumber\":\"\",\"name\":\"\",\"department\":\"\",\"status\":\"ACTIVE\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors").isArray());
@@ -185,7 +204,7 @@ class ComprehensiveBackendIntegrationTest {
         TargetRole role=new TargetRole(); role.setName("Developer"); role.setDescription("Developer"); role.setStatus(TargetRole.Status.ACTIVE); role=roles.save(role);
         RoleRequiredSkill required=new RoleRequiredSkill(); required.setRole(role); required.setSkill(java); required.setRequiredLevel(5); roleSkills.save(required); role.getRequiredSkills().add(required); employee.getTargetRoles().add(role); employees.save(employee);
         mvc.perform(post("/api/learning-resources").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"Advanced Java\",\"provider\":\"Academy\",\"url\":\"https://example.org/java\",\"description\":\"Java course\",\"active\":true,\"skillIds\":["+java.getId()+"]}"))
+                .content("{\"courseId\":\"JAVA-ADV-TEST\",\"title\":\"Advanced Java\",\"provider\":\"Academy\",\"url\":\"https://example.org/java\",\"description\":\"Java course\",\"durationHours\":8,\"active\":true,\"skillIds\":["+java.getId()+"]}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("Advanced Java"));
         mvc.perform(post("/api/learning-resources").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"title\":\"\",\"provider\":\"\",\"url\":\"\",\"description\":\"\",\"active\":true,\"skillIds\":[]}"))
@@ -201,9 +220,12 @@ class ComprehensiveBackendIntegrationTest {
         mvc.perform(post("/api/employees/"+employee.getId()+"/learning-progress").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"resourceId\":"+resourceId+"}"))
                 .andExpect(status().isConflict());
-        mvc.perform(put("/api/employees/"+employee.getId()+"/learning-progress/"+resourceId).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"status\":\"COMPLETED\"}"))
+        mvc.perform(post("/api/employees/"+employee.getId()+"/learning-progress/"+resourceId+"/start"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+        mvc.perform(post("/api/employees/"+employee.getId()+"/learning-progress/"+resourceId+"/complete"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
+        mvc.perform(get("/api/employees/"+employee.getId()+"/learning-progress/summary"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.completionPercentage").value(100));
         mvc.perform(put("/api/employees/"+employee.getId()+"/learning-progress/"+resourceId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\":\"INVALID\"}"))
                 .andExpect(status().isBadRequest());

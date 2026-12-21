@@ -160,6 +160,46 @@ paths:
         '204': { description: Assignment removed }
         '404': { $ref: '#/components/responses/NotFound' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /target-roles/{roleId}/required-skills:
+    parameters:
+      - $ref: '#/components/parameters/RoleId'
+    get:
+      tags: [Target Roles]
+      summary: List required skills for a target role
+      responses:
+        '200': { description: Required skills, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/RoleRequiredSkillResponse' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Target Roles]
+      summary: Add a required skill to a target role
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RoleRequiredSkillRequest' } } } }
+      responses:
+        '201': { description: Required skill added, content: { application/json: { schema: { $ref: '#/components/schemas/RoleRequiredSkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /target-roles/{roleId}/required-skills/{skillId}:
+    parameters:
+      - $ref: '#/components/parameters/RoleId'
+      - $ref: '#/components/parameters/SkillId'
+    put:
+      tags: [Target Roles]
+      summary: Update required proficiency
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RoleRequiredSkillUpdateRequest' } } } }
+      responses:
+        '200': { description: Required skill updated, content: { application/json: { schema: { $ref: '#/components/schemas/RoleRequiredSkillResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Target Roles]
+      summary: Remove required skill
+      responses:
+        '204': { description: Required skill removed }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /target-roles:
     get:
       tags: [Target Roles]
@@ -256,6 +296,34 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '409': { $ref: '#/components/responses/Conflict' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /learning-resources/{resourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [Learning]
+      summary: Get learning resource
+      responses:
+        '200': { description: Learning resource, content: { application/json: { schema: { $ref: '#/components/schemas/LearningResourceResponse' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Learning]
+      summary: Update learning resource
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LearningResourceRequest' } } } }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/LearningResourceResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Learning]
+      summary: Delete learning resource
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /employees/{employeeId}/learning-recommendations:
     get:
       tags: [Learning]
@@ -305,6 +373,32 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/learning-progress/{resourceId}/start:
+    post:
+      tags: [Learning]
+      summary: Start learning for NOT_STARTED progress
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Progress changed to IN_PROGRESS, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /employees/{employeeId}/learning-progress/{resourceId}/complete:
+    post:
+      tags: [Learning]
+      summary: Complete learning for IN_PROGRESS progress
+      parameters:
+        - $ref: '#/components/parameters/EmployeeId'
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200': { description: Progress changed to COMPLETED, content: { application/json: { schema: { $ref: '#/components/schemas/LearningProgressResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /dashboard/readiness:
     get:
       tags: [Dashboard]
@@ -312,13 +406,16 @@ paths:
       parameters:
         - name: roleId
           in: query
-          schema: { type: integer, format: int64 }
+          description: Optional target-role internal database ID
+          schema: { type: integer, format: int64, minimum: 1 }
         - name: minimumPercentage
           in: query
-          schema: { type: integer, minimum: 0, maximum: 100 }
+          description: Defaults to 0
+          schema: { type: integer, minimum: 0, maximum: 100, default: 0 }
         - name: maximumPercentage
           in: query
-          schema: { type: integer, minimum: 0, maximum: 100 }
+          description: Defaults to 100
+          schema: { type: integer, minimum: 0, maximum: 100, default: 100 }
         - name: skillId
           in: query
           schema: { type: integer, format: int64 }
@@ -457,6 +554,24 @@ components:
             properties:
               skillId: { type: integer, format: int64, minimum: 1 }
               requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+    RoleRequiredSkillRequest:
+      type: object
+      required: [skillId, requiredLevel]
+      properties:
+        skillId: { type: integer, format: int64, minimum: 1 }
+        requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+    RoleRequiredSkillUpdateRequest:
+      type: object
+      required: [requiredLevel]
+      properties:
+        requiredLevel: { type: integer, minimum: 1, maximum: 5 }
+    RoleRequiredSkillResponse:
+      type: object
+      properties:
+        roleId: { type: integer, format: int64 }
+        skillId: { type: integer, format: int64 }
+        skillName: { type: string }
+        requiredLevel: { type: integer, minimum: 1, maximum: 5 }
     TargetRoleResponse:
       type: object
       properties:
@@ -502,11 +617,13 @@ components:
           items: { $ref: '#/components/schemas/GapItemResponse' }
     LearningResourceRequest:
       type: object
-      required: [title, provider, url, skillIds]
+      required: [courseId, title, skillIds]
       properties:
+        courseId: { type: string, minLength: 1, maxLength: 100 }
         title: { type: string, minLength: 2, maxLength: 150 }
-        provider: { type: string, minLength: 2, maxLength: 100 }
-        url: { type: string, format: uri, maxLength: 2048 }
+        provider: { type: string, minLength: 2, maxLength: 100, nullable: true }
+        url: { type: string, format: uri, maxLength: 2048, nullable: true }
+        durationHours: { type: number, minimum: 0, nullable: true }
         description: { type: string, maxLength: 1000 }
         active: { type: boolean, default: true }
         skillIds:
@@ -518,9 +635,11 @@ components:
       type: object
       properties:
         id: { type: integer, format: int64 }
+        courseId: { type: string }
         title: { type: string }
         provider: { type: string }
         url: { type: string, format: uri }
+        durationHours: { type: number, minimum: 0, nullable: true }
         description: { type: string }
         active: { type: boolean }
         skillIds: { type: array, items: { type: integer, format: int64 } }
@@ -553,6 +672,7 @@ components:
         startedAt: { type: string, format: date-time, nullable: true }
         completedAt: { type: string, format: date-time, nullable: true }
         updatedAt: { type: string, format: date-time }
+        completionPercentage: { type: integer, minimum: 0, maximum: 100 }
     DashboardRow:
       type: object
       properties:

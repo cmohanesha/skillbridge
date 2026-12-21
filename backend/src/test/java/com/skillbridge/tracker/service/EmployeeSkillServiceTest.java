@@ -11,6 +11,26 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class EmployeeSkillServiceTest {
+    @Test void rejectsMissingDuplicateInactiveAndInvalidAssignments() {
+        EmployeeRepository er=mock(EmployeeRepository.class);
+        SkillRepository sr=mock(SkillRepository.class);
+        EmployeeSkillRepository esr=mock(EmployeeSkillRepository.class);
+        Employee employee=new Employee(); employee.setId(1L);
+        Skill inactive=new Skill(); inactive.setId(2L); inactive.setActive(false);
+        EmployeeSkill existing=new EmployeeSkill();
+        existing.setEmployee(employee); existing.setSkill(inactive); existing.setProficiencyLevel(3);
+        when(er.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(employee));
+        when(sr.findById(2L)).thenReturn(Optional.of(inactive));
+        when(sr.findById(99L)).thenReturn(Optional.empty());
+        when(esr.findByEmployeeIdAndSkillId(1L,2L)).thenReturn(Optional.of(existing));
+        EmployeeSkillService service=new EmployeeSkillService(er,sr,esr);
+        assertThrows(ApiException.class,()->service.assign(1L,new EmployeeSkillDtos.Request(2L,3,LocalDate.now())));
+        assertThrows(ApiException.class,()->service.assign(1L,new EmployeeSkillDtos.Request(99L,3,LocalDate.now())));
+        assertThrows(ApiException.class,()->service.update(1L,2L,new EmployeeSkillDtos.UpdateRequest(0,LocalDate.now())));
+        assertThrows(ApiException.class,()->service.update(1L,99L,new EmployeeSkillDtos.UpdateRequest(3,LocalDate.now())));
+        assertThrows(ApiException.class,()->service.remove(1L,99L));
+        assertThrows(ApiException.class,()->service.list(99L));
+    }
     @Test void assignsUpdatesAndRemovesSkill() {
         EmployeeRepository er=mock(EmployeeRepository.class);
         SkillRepository sr=mock(SkillRepository.class);

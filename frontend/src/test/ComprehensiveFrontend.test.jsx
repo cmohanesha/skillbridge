@@ -14,9 +14,9 @@ vi.mock('../api/api',()=>({
   dashboardApi:{rows:vi.fn()},
   employeeApi:{list:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()},
   skillApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
-  roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn(),requiredSkills:vi.fn(),addRequiredSkill:vi.fn(),updateRequiredSkill:vi.fn(),removeRequiredSkill:vi.fn()},
   gapApi:{analyze:vi.fn()},
-  learningApi:{recommendations:vi.fn(),progress:vi.fn(),createProgress:vi.fn(),updateProgress:vi.fn()}
+  learningApi:{resources:vi.fn(),getResource:vi.fn(),createResource:vi.fn(),updateResource:vi.fn(),deleteResource:vi.fn(),recommendations:vi.fn(),progress:vi.fn(),progressSummary:vi.fn(),createProgress:vi.fn(),updateProgress:vi.fn(),start:vi.fn(),complete:vi.fn()}
   ,employeeSkillApi:{list:vi.fn(),assign:vi.fn(),update:vi.fn(),remove:vi.fn()}
 }))
 
@@ -30,6 +30,8 @@ beforeEach(()=>{
   employeeSkillApi.assign.mockResolvedValue({data:{}})
   employeeSkillApi.update.mockResolvedValue({data:{}})
   employeeSkillApi.remove.mockResolvedValue({data:{}})
+  learningApi.resources.mockResolvedValue({data:[]})
+  learningApi.progressSummary.mockResolvedValue({data:{completionPercentage:0,progress:[],trackedResourceCount:0,completedResourceCount:0}})
 })
 
 it('manages employee skill assignment, update and removal',async()=>{
@@ -53,9 +55,9 @@ it('dashboard renders loaded rows and applies 0/100 filters',async()=>{
   render(<DashboardPage/>)
   expect(await screen.findByText('Alex')).toBeInTheDocument()
   expect(screen.getByText('100%')).toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('Minimum readiness'),{target:{value:'0'}})
-  fireEvent.change(screen.getByLabelText('Maximum readiness'),{target:{value:'100'}})
-  fireEvent.click(screen.getByText('Apply'))
+  fireEvent.change(screen.getByLabelText('Minimum Readiness (%)'),{target:{value:'0'}})
+  fireEvent.change(screen.getByLabelText('Maximum Readiness (%)'),{target:{value:'100'}})
+  fireEvent.click(screen.getByText('Apply Filters'))
   await waitFor(()=>expect(dashboardApi.rows).toHaveBeenCalled())
 })
 
@@ -63,7 +65,7 @@ it('dashboard displays API error and empty state',async()=>{
   dashboardApi.rows.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({data:[]})
   render(<DashboardPage/>)
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load readiness data.')
-  fireEvent.click(screen.getByText('Apply'))
+  fireEvent.click(screen.getByText('Apply Filters'))
   expect(await screen.findByText('No readiness records match the current filters.')).toBeInTheDocument()
 })
 
@@ -161,16 +163,16 @@ it('gap page handles missing employee and API errors',async()=>{
 
 it('learning page renders recommendations, empty state and progress updates',async()=>{
   learningApi.recommendations.mockResolvedValueOnce({data:[
-    {skillId:1,skillName:'Java',gapMagnitude:3,resource:{id:5,title:'Advanced Java',url:'https://example.org/java'},progressStatus:'NOT_STARTED'}
+    {skillId:1,skillName:'Java',gapMagnitude:3,resource:{id:5,title:'Advanced Java',url:'https://example.org/java'},progressStatus:'IN_PROGRESS'}
   ]}).mockResolvedValueOnce({data:[]})
   learningApi.progress.mockResolvedValue({data:[{resourceId:5,status:'IN_PROGRESS'}]})
-  learningApi.updateProgress.mockResolvedValue({data:{}})
+  learningApi.complete.mockResolvedValue({data:{}})
   render(<LearningPage/>)
   fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
   fireEvent.click(screen.getByText('Load learning path'))
   expect(await screen.findByText('Advanced Java')).toBeInTheDocument()
-  fireEvent.click(screen.getByText('Complete'))
-  await waitFor(()=>expect(learningApi.updateProgress).toHaveBeenCalledWith('1',5,'COMPLETED'))
+  fireEvent.click(screen.getByText('Complete Learning'))
+  await waitFor(()=>expect(learningApi.complete).toHaveBeenCalledWith('1',5))
   expect(await screen.findByText('No course recommendations are currently available.')).toBeInTheDocument()
 })
 

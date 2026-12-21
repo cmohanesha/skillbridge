@@ -22,17 +22,28 @@ export const roleApi = {
   list: () => client.get('/target-roles'),
   create: (data) => client.post('/target-roles', data),
   update: (id, data) => client.put(`/target-roles/${id}`, data),
-  remove: (id) => client.delete(`/target-roles/${id}`)
+  remove: (id) => client.delete(`/target-roles/${id}`),
+  requiredSkills: (roleId) => client.get(`/target-roles/${roleId}/required-skills`),
+  addRequiredSkill: (roleId, data) => client.post(`/target-roles/${roleId}/required-skills`, data),
+  updateRequiredSkill: (roleId, skillId, data) => client.put(`/target-roles/${roleId}/required-skills/${skillId}`, data),
+  removeRequiredSkill: (roleId, skillId) => client.delete(`/target-roles/${roleId}/required-skills/${skillId}`)
 }
 export const gapApi = {
   analyze: (employeeId, roleId) => client.get(`/employees/${employeeId}/gap-analysis`, { params: roleId ? { roleId } : {} })
 }
 export const learningApi = {
   resources: () => client.get('/learning-resources'),
+  getResource: (id) => client.get(`/learning-resources/${id}`),
+  createResource: (data) => client.post('/learning-resources', data),
+  updateResource: (id, data) => client.put(`/learning-resources/${id}`, data),
+  deleteResource: (id) => client.delete(`/learning-resources/${id}`),
   recommendations: (employeeId) => client.get(`/employees/${employeeId}/learning-recommendations`),
   progress: (employeeId) => client.get(`/employees/${employeeId}/learning-progress`),
+  progressSummary: (employeeId) => client.get(`/employees/${employeeId}/learning-progress/summary`),
   createProgress: (employeeId, resourceId) => client.post(`/employees/${employeeId}/learning-progress`, { resourceId }),
-  updateProgress: (employeeId, resourceId, status) => client.put(`/employees/${employeeId}/learning-progress/${resourceId}`, { status })
+  updateProgress: (employeeId, resourceId, status) => client.put(`/employees/${employeeId}/learning-progress/${resourceId}`, { status }),
+  start: (employeeId, resourceId) => client.post(`/employees/${employeeId}/learning-progress/${resourceId}/start`),
+  complete: (employeeId, resourceId) => client.post(`/employees/${employeeId}/learning-progress/${resourceId}/complete`)
 }
 export const dashboardApi = {
   rows: (params = {}) => client.get('/dashboard/readiness', { params })

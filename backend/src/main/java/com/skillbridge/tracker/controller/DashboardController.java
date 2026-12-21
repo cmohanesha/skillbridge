@@ -15,9 +15,12 @@ public class DashboardController {
                                                          @RequestParam(required=false) Integer minimumPercentage,
                                                          @RequestParam(required=false) Integer maximumPercentage,
                                                          @RequestParam(required=false) Long skillId){
-        if(minimumPercentage!=null&&(minimumPercentage<0||minimumPercentage>100)||
-           maximumPercentage!=null&&(maximumPercentage<0||maximumPercentage>100))
+        int minimum = minimumPercentage == null ? 0 : minimumPercentage;
+        int maximum = maximumPercentage == null ? 100 : maximumPercentage;
+        if(minimum<0 || minimum>100 || maximum<0 || maximum>100)
             throw new com.skillbridge.tracker.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"Percentage range must be from 0 to 100");
-        return service.rows(roleId,minimumPercentage,maximumPercentage,skillId);
+        if(minimum>maximum)
+            throw new com.skillbridge.tracker.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"Minimum percentage cannot exceed maximum percentage");
+        return service.rows(roleId,minimum,maximum,skillId);
     }
 }

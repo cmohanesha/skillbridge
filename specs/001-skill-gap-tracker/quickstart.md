@@ -62,3 +62,14 @@ Expected:
 ## Automated Quality Gate
 
 Both coverage reports must be generated and checked independently. A 85.0% or lower line coverage result fails; a >85.0% result passes.
+
+## SPEC-004 Validation Scenarios
+
+1. Open the dashboard, verify target-role dropdown, 0/100 defaults, Apply, Reset, no-match, loading, and API-error states.
+2. Reject minimum > maximum and values outside 0-100.
+3. Create, view, edit, and delete a learning resource with course ID, description, skills, URL, and duration.
+4. Verify recommendations only include resources for current proficiency below required proficiency.
+5. Start and complete learning progress; verify NOT_STARTED -> IN_PROGRESS -> COMPLETED and duplicate prevention.
+6. Restart the backend and verify completed learning progress remains persisted.
+7. Manage role required skills; add/update/remove 1-5 levels and prevent duplicates.
+8. Verify Skill Gap Analysis and Dashboard change immediately after role-required-skill updates.

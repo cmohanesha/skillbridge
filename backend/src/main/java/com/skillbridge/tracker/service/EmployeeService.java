@@ -34,7 +34,9 @@ public class EmployeeService {
         Employee e=new Employee(); e.setEmployeeNumber(request.employeeNumber());
         e.setName(request.name()); e.setDepartment(request.department());
         e.setStatus(request.status()==null?Employee.Status.ACTIVE:request.status());
-        e.setCurrentRole(resolveCurrentRole(request.currentRoleId()));
+        var selectedRole=resolveCurrentRole(request.currentRoleId());
+        e.setCurrentRole(selectedRole);
+        if(selectedRole!=null) e.getTargetRoles().add(selectedRole);
         return Response.from(repository.save(e));
     }
     @Transactional
@@ -44,9 +46,15 @@ public class EmployeeService {
         if(!e.getEmployeeNumber().equals(request.employeeNumber())
             && repository.existsByEmployeeNumberAndDeletedAtIsNull(request.employeeNumber()))
             throw new ApiException(HttpStatus.CONFLICT,"Employee number already exists");
+        var previousCurrentRole=e.getCurrentRole();
+        var selectedRole=resolveCurrentRole(request.currentRoleId());
         e.setEmployeeNumber(request.employeeNumber()); e.setName(request.name());
         e.setDepartment(request.department()); e.setStatus(request.status());
-        e.setCurrentRole(resolveCurrentRole(request.currentRoleId()));
+        e.setCurrentRole(selectedRole);
+        if(previousCurrentRole!=null &&
+            (selectedRole==null || !previousCurrentRole.getId().equals(selectedRole.getId())))
+            e.getTargetRoles().remove(previousCurrentRole);
+        if(selectedRole!=null) e.getTargetRoles().add(selectedRole);
         return Response.from(repository.save(e));
     }
     @Transactional

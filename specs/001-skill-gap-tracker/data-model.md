@@ -46,12 +46,15 @@ EmployeeSkill represents current proficiency. Historical proficiency assessments
 - Fields: `requiredLevel`
 - Constraints: unique `(roleId, skillId)`; requiredLevel integer 1-5; role and skill must be active for active role requirements
 - Indexes: unique `(roleId, skillId)`; index `(skillId)`
+- SPEC-004: add explicit CRUD operations; update requiredLevel only on existing pair; DELETE removes only the selected role/skill pair
 
 ## LearningResource
 
 - Primary key: `id` BIGINT
 - Unique: `(title, provider)`
+- SPEC-004: Add unique `courseId`; add optional `durationHours`
 - Fields: `title`, `provider`, `url`, `description`, `active`
+- SPEC-004: `courseId` required and unique; `title` required; `description` required for learning management; `url` optional; `durationHours` optional and positive when present
 - Constraints: title 2-150 characters; provider 2-100; URL valid and required; description maximum 1000
 - Relationships: many-to-many with Skill through `LearningResourceSkill`
 - Indexes: unique `(title, provider)`; index `(active)`
@@ -69,6 +72,8 @@ EmployeeSkill represents current proficiency. Historical proficiency assessments
 - Foreign keys: `employeeId`, `learningResourceId`
 - Fields: `status`, `startedAt`, `completedAt`, `updatedAt`
 - Constraints: unique `(employeeId, learningResourceId)`; status NOT_STARTED, IN_PROGRESS, COMPLETED, or CANCELED; completedAt required for COMPLETED
+- SPEC-004: Lifecycle for the main workflow is NOT_STARTED -> IN_PROGRESS -> COMPLETED; CANCELED remains only as a backward-compatible legacy status if not separately removed
+- SPEC-004: repeated Start/Complete actions must not create another row and invalid transitions must be rejected
 - Indexes: unique `(employeeId, learningResourceId)`; index `(employeeId, status)`
 
 ## Assignment and Gap Storage

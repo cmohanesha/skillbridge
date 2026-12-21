@@ -45,6 +45,10 @@ class ControllerUnitTest {
         roleController.create(new TargetRoleDtos.Request("Role","",TargetRole.Status.ACTIVE,List.of()));
         roleController.update(1L,new TargetRoleDtos.Request("Role","",TargetRole.Status.ACTIVE,List.of()));
         roleController.deactivate(1L);
+        roleController.requiredSkills(1L);
+        roleController.addRequiredSkill(1L,new TargetRoleDtos.RequiredSkill(2L,3));
+        roleController.updateRequiredSkill(1L,2L,new TargetRoleDtos.RequiredSkill(2L,5));
+        roleController.removeRequiredSkill(1L,2L);
         roleController.assign(1L,2L);
         roleController.remove(1L,2L);
 
@@ -57,10 +61,17 @@ class ControllerUnitTest {
         LearningController learningController=new LearningController(learningService);
         when(learningService.listResources()).thenReturn(List.of());
         assertTrue(learningController.resources().isEmpty());
+        learningController.resource(1L);
+        learningController.create(new LearningDtos.ResourceRequest("Course","Academy","https://example.org","Description",true,List.of(1L)));
+        learningController.update(1L,new LearningDtos.ResourceRequest("Course","Academy","https://example.org","Description",true,List.of(1L)));
+        learningController.delete(1L);
         learningController.recommendations(1L,null);
         learningController.progress(1L);
+        learningController.progressSummary(1L);
         learningController.createProgress(1L,new LearningDtos.ProgressCreate(2L));
         learningController.updateProgress(1L,2L,new LearningDtos.ProgressUpdate("COMPLETED"));
+        learningController.startLearning(1L,2L);
+        learningController.completeLearning(1L,2L);
     }
     @Test void dashboardControllerValidatesAndDelegates() {
         DashboardService dashboardService=mock(DashboardService.class);

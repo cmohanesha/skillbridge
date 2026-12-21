@@ -240,3 +240,100 @@ The combined backlog contains 36 tasks: the original T001-T020 implementation ba
 4. Complete T031-T033 tests.
 5. Run T034-T035 regression and coverage gates.
 6. Record T036 completion evidence.
+
+---
+
+# SPEC-004 Implementation Tasks
+
+**Change**: Employee Readiness Dashboard, Learning Recommendations and Target Role Required Skills Enhancements
+
+**Organization**: Tasks T037-T056 are grouped by dashboard, learning, target-role requirements, testing, coverage, and change management. All implementation and test code must be AI-generated from approved SPEC-004 artifacts.
+
+## Phase 16: User Story 10 - Employee Readiness Dashboard (Priority: P1)
+
+**Goal**: Managers and administrators filter readiness by target role and 0-100 range with clear loading, validation, no-match, and error states.
+
+**Independent Test**: Load target roles, apply default and custom ranges, reset filters, and verify only matching backend rows are shown.
+
+- [ ] T037 [US10] Repair the dashboard backend contract in `backend/src/main/java/com/skillbridge/tracker/controller/DashboardController.java` and `backend/src/main/java/com/skillbridge/tracker/service/DashboardService.java`; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011; Acceptance: roleId is accepted, omitted or explicit minimum/maximum defaults to 0/100, 0 <= minimum <= maximum <= 100 is validated, and readiness rows use `SkillGapService` without a separate formula; Affected files: dashboard controller, dashboard service, centralized exception mapping; Required tests: JUnit/Mockito dashboard range tests and MockMvc filter validation tests in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T038 [P] [US10] Update the dashboard role and readiness filters in `frontend/src/pages/DashboardPage.jsx` and `frontend/src/api/api.js`; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-010; Acceptance: target-role dropdown loads `/api/target-roles`, minimum/maximum display exact labels and default 0/100, Apply sends role/range, Reset restores defaults, loading/error/no-match states are distinct, and employee/role/readiness/gap-count columns remain visible; Affected files: DashboardPage, dashboard API service; Required tests: React Testing Library dashboard dropdown, Apply/Reset, range, no-match, loading, and API-error tests in `frontend/src/test/`; AI-generated code only.
+- [ ] T039 [P] [US10] Add dashboard minimum/maximum client validation in `frontend/src/pages/DashboardPage.jsx`; Map SPEC-004-FR-DASH-004 and SPEC-004-FR-DASH-011; Acceptance: values outside 0-100 or minimum greater than maximum show clear validation, no API request is sent, and minimum equal to maximum is accepted; Affected files: DashboardPage; Required tests: Vitest boundary tests for 0, 100, 50/50, negative, 101, and reversed ranges in `frontend/src/test/`; AI-generated code only.
+
+**US10 Checkpoint**: Dashboard filtering works through backend-backed role selection and validated 0-100 ranges.
+
+## Phase 17: User Story 11 - Learning Resources and Progress (Priority: P1)
+
+**Goal**: Learning resources are manageable and progress follows NOT_STARTED -> IN_PROGRESS -> COMPLETED without duplicates or stale status.
+
+**Independent Test**: Create/edit/delete/view a resource, associate skills, recommend it only for a gap, start/complete it, restart, and verify percentage/status.
+
+- [ ] T040 [US11] Update `LearningResource` and learning resource DTO/persistence for SPEC-004 fields in `backend/src/main/java/com/skillbridge/tracker/entity/LearningResource.java`, `backend/src/main/java/com/skillbridge/tracker/dto/LearningDtos.java`, and `backend/src/main/java/com/skillbridge/tracker/repository/LearningResourceRepository.java`; cite [data-model.md](./data-model.md) `LearningResource.courseId`, `LearningResource.durationHours`, `LearningResource.url`, and `LearningResource.skills`; Map SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-003; Acceptance: courseId is unique and required, title/description/skills are validated, URL and duration are optional, duration is not negative, and one or more skill associations persist; Affected files: learning resource entity, DTO, repository, H2 mapping; Required tests: JUnit entity/DTO validation tests and repository integration tests in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T041 [P] [US11] Implement learning-resource GET/POST/PUT/DELETE APIs in `backend/src/main/java/com/skillbridge/tracker/controller/LearningController.java` and `backend/src/main/java/com/skillbridge/tracker/service/LearningService.java`; Map SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-003; Acceptance: list/view/create/edit/delete endpoints return 200/201/204/400/404/409 as applicable, skill associations update safely, duplicate courseId is rejected, and resource deletion does not silently alter historical progress; Affected files: learning controller, learning service, DTO, repository; Required tests: Mockito unit tests and MockMvc CRUD/validation tests in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T042 [P] [US11] Implement learning-resource management UI in `frontend/src/pages/LearningPage.jsx` or a reusable learning-resource component, with add/edit/view/delete and skill selection; Map SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-003; Acceptance: course ID/title/description/skills/URL/duration controls exist, CRUD success/error/loading/empty states are visible, and associated skills can be one or many; Affected files: learning React page/components and API service; Required tests: React Testing Library create/edit/view/delete/duplicate/invalid-duration tests in `frontend/src/test/`; AI-generated code only.
+- [ ] T043 [US11] Repair course recommendation calculation in `backend/src/main/java/com/skillbridge/tracker/service/LearningService.java` and `backend/src/main/java/com/skillbridge/tracker/service/SkillGapService.java`; Map SPEC-004-FR-LEARN-004-SPEC-004-FR-LEARN-006; Acceptance: recommendations use RoleRequiredSkill and EmployeeSkill gap, recommend only current < required, display title/skill/gap/description/status/actions, and exclude equal or higher proficiency; Affected files: learning service, gap service, learning DTO; Required tests: JUnit/Mockito gap recommendation tests for missing skill, exact level, underlevel, and resource multi-skill mapping in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T044 [P] [US11] Implement Start Learning and Complete Learning lifecycle in `backend/src/main/java/com/skillbridge/tracker/controller/LearningController.java` and `backend/src/main/java/com/skillbridge/tracker/service/LearningService.java`; cite [data-model.md](./data-model.md) `EmployeeLearningProgress.status`, `EmployeeLearningProgress.startedAt`, `EmployeeLearningProgress.completedAt`; Map SPEC-004-FR-LEARN-007-SPEC-004-FR-LEARN-015; Acceptance: NOT_STARTED -> IN_PROGRESS start, IN_PROGRESS -> COMPLETED complete, invalid and repeated transitions are rejected or deduplicated, completed is persisted, and course completion never modifies proficiency; Affected files: learning controller/service, progress DTO, progress entity/repository; Required tests: JUnit/Mockito and MockMvc lifecycle/duplicate/invalid-transition/restart tests in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T045 [P] [US11] Update LearningPage actions and status indicators in `frontend/src/pages/LearningPage.jsx` and `frontend/src/api/api.js`; Map SPEC-004-FR-LEARN-006-SPEC-004-FR-LEARN-015; Acceptance: Start appears only for NOT_STARTED, Complete appears only for IN_PROGRESS, COMPLETED is terminal, repeated actions do not duplicate progress, completion percentage is shown, and invalid/API states display clear messages; Affected files: learning React page and API service; Required tests: React Testing Library status workflow, repeated action, completion percentage, loading/error/empty tests in `frontend/src/test/`; AI-generated code only.
+- [ ] T046 [US11] Implement and verify learning completion percentage in `backend/src/main/java/com/skillbridge/tracker/service/LearningService.java` and `frontend/src/pages/LearningPage.jsx`; Map SPEC-004-FR-LEARN-011-SPEC-004-FR-LEARN-014; Acceptance: completed tracked resources divided by tracked resources multiplied by 100, no tracked resources returns 0 or not-applicable rather than divide-by-zero, and 0/partial/100 boundaries are accurate after restart; Affected files: learning progress service/DTO and learning page; Required tests: JUnit/Mockito percentage tests and React component boundary tests in `backend/src/test/java/com/skillbridge/tracker/` and `frontend/src/test/`; AI-generated code only.
+
+**US11 Checkpoint**: Learning resources, recommendations, lifecycle, persistence, duplicate prevention, and completion percentage work independently.
+
+## Phase 18: User Story 12 - Target Role Required Skills (Priority: P1)
+
+**Goal**: Roles manage multiple required skills at 1-5 proficiency and feed gap/dashboard calculations.
+
+**Independent Test**: Add/update/remove role requirements, restart, and verify gap and dashboard results reflect persisted requirements.
+
+- [ ] T047 [US12] Implement target-role required-skill CRUD APIs in `backend/src/main/java/com/skillbridge/tracker/controller/TargetRoleController.java`, `backend/src/main/java/com/skillbridge/tracker/service/TargetRoleService.java`, and `backend/src/main/java/com/skillbridge/tracker/repository/RoleRequiredSkillRepository.java`; cite [data-model.md](./data-model.md) `RoleRequiredSkill.roleId`, `RoleRequiredSkill.skillId`, `RoleRequiredSkill.requiredLevel`; Map SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-008; Acceptance: GET/POST/PUT/DELETE under existing target-role resources, duplicate pair 409, requiredLevel 1-5 validation, unknown role/skill 404, removal only selected pair, and H2 persistence; Affected files: target-role controller/service/repository/DTO; Required tests: JUnit/Mockito and MockMvc CRUD/duplicate/boundary/persistence tests in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+- [ ] T048 [P] [US12] Implement Manage Required Skills UI in `frontend/src/pages/RolesPage.jsx` or a reusable role-required-skill component; Map SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-009; Acceptance: every role has Manage Required Skills, catalogue skills load, required proficiency selects 1-5, existing assignments display, add/update/remove and loading/error/empty states work; Affected files: RolesPage or role component and existing role/skill API services; Required tests: React Testing Library role required-skill CRUD/boundary/duplicate/empty/error tests in `frontend/src/test/`; AI-generated code only.
+- [ ] T049 [US12] Integrate persisted role required skills into Skill Gap Analysis and Dashboard in `backend/src/main/java/com/skillbridge/tracker/service/SkillGapService.java` and `backend/src/main/java/com/skillbridge/tracker/service/DashboardService.java`; Map SPEC-004-FR-ROLE-010-SPEC-004-FR-ROLE-011 and SPEC-004-FR-DASH-008/SPEC-004-FR-DASH-010; Acceptance: gap and dashboard use current RoleRequiredSkill records, updates/removals immediately affect formulas and gap counts, missing required skill contributes 0, and no stale role requirement is used; Affected files: skill gap service, dashboard service, role required-skill repository; Required tests: JUnit/Mockito integration formula tests for add/update/remove and dashboard/gap consistency in `backend/src/test/java/com/skillbridge/tracker/`; AI-generated code only.
+
+**US12 Checkpoint**: Target-role required-skill CRUD is persisted and drives gap and dashboard results.
+
+## Phase 19: Testing and Coverage
+
+- [ ] T050 [P] Generate backend unit tests for SPEC-004 in `backend/src/test/java/com/skillbridge/tracker/`; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011, SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-015, SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-011; Acceptance: dashboard ranges, learning lifecycle/resource validation, required-skill 1-5/duplicates, and formulas pass positive/negative/boundary cases; Affected files: backend unit test classes; Required tests: JUnit 5/Mockito suite under Maven; AI-generated test code only.
+- [ ] T051 [P] Generate backend Spring Boot/MockMvc integration tests in `backend/src/test/java/com/skillbridge/tracker/controller/`; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011, SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-015, SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-011; Acceptance: REST CRUD/status/duplicate/persistence/range/formula behavior passes against H2, including 400/404/409 responses and restart continuity fixtures; Affected files: Spring Boot integration test classes; Required tests: `mvn test` and `mvn verify`; AI-generated test code only.
+- [ ] T052 [P] Generate React component tests in `frontend/src/test/`; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011, SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-015, SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-011; Acceptance: dashboard dropdown/filters/reset, learning CRUD/status/percentage, required-skill CRUD/loading/error/empty/validation, and 0/100 boundaries pass; Affected files: React test files and setup; Required tests: `npm test -- --run` and `npm run coverage`; AI-generated test code only.
+- [ ] T053 Run backend and frontend regression suites and builds; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011, SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-015, SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-011 and existing SPEC-003 behavior; Acceptance: `mvn clean verify`, `npm test -- --run`, `npm run coverage`, and `npm run build` pass; no existing SPEC-003 or core behavior regressions are introduced; Affected files: build/coverage configuration and test suites; Required tests: backend/frontend complete suites and production build; AI-generated test/configuration only.
+- [ ] T054 Verify independent backend and frontend line coverage remains >85 percent; Map SPEC-004-FR-DASH-001-SPEC-004-FR-DASH-011, SPEC-004-FR-LEARN-001-SPEC-004-FR-LEARN-015, SPEC-004-FR-ROLE-001-SPEC-004-FR-ROLE-011 and NFR-006/NFR-007; Acceptance: JaCoCo and coverage-v8 generate HTML reports and fail below or equal to 85 percent; measured percentages are reported and no exclusions hide SPEC-004 behavior; Affected files: `backend/pom.xml`, `frontend/vite.config.js`, `frontend/package.json`; Required tests: `mvn clean verify` and `npm run coverage`; AI-generated configuration/tests only.
+
+## Phase 20: Change Management
+
+- [ ] T055 [P] Update `specs/SPEC_CHANGELOG.md` and the SPEC-004 change record in [spec.md](./spec.md) with regenerated components, test results, coverage, and no unapproved files; Map NFR-008/NFR-009 and all SPEC-004 requirement IDs; Acceptance: a dated entry identifies implementation components, test results, measured backend/frontend coverage, and every regenerated API/UI artifact; Affected files: `specs/SPEC_CHANGELOG.md`, `specs/001-skill-gap-tracker/spec.md`; Required tests: change-log consistency check; AI-generated documentation only.
+- [ ] T056 [P] Run final SPEC-004 traceability validation across spec, plan, data model, contracts, tasks, backend/frontend tests, and change log; Map all SPEC-004 requirements and NFR-008/NFR-009; Acceptance: every SPEC-004 requirement maps to at least one task and test, every cited `Entity.field` is present in data-model and task text, no duplicate IDs/APIs/services, and no generated implementation outside SPEC-004 scope; Affected files: [spec.md](./spec.md), [plan.md](./plan.md), [data-model.md](./data-model.md), [openapi.yaml](./contracts/openapi.yaml), [tasks.md](./tasks.md), [SPEC_CHANGELOG.md](../../SPEC_CHANGELOG.md); Required tests: traceability/format validation commands and checklist review; AI-generated verification artifacts only.
+
+## SPEC-004 Dependencies
+
+- T037-T039 before T038 testing and dashboard completion.
+- T040-T043 before T044-T046 learning lifecycle implementation.
+- T047-T049 depend on existing target role and gap services.
+- T050-T052 test implementation surfaces.
+- T053 depends on T037-T052.
+- T054 depends on T053; T055-T056 depend on T053-T054.
+
+## SPEC-004 Parallel Opportunities
+
+- T038 and T039 can proceed together after dashboard backend contract T037.
+- T041 and T042 can proceed in parallel after resource model/DTO T040.
+- T044 and T045 can proceed in parallel after recommendation T043.
+- T047 and T048 can proceed in parallel for backend and frontend required-skill surfaces.
+- T050-T052 can run independently across backend/frontend.
+- T055 and T056 can run after verification evidence exists.
+
+## SPEC-004 Implementation Strategy
+
+1. Complete T037-T039 dashboard MVP.
+2. Complete T040-T046 learning resource and progress MVP.
+3. Complete T047-T049 required-skill integration MVP.
+4. Complete T050-T052 tests.
+5. Run T053-T054 verification and coverage.
+6. Complete T055-T056 change management and traceability.
+
+# Backend Coverage Expansion
+
+## Phase 21: JaCoCo Coverage Recovery
+
+- [X] T057 Analyze JaCoCo misses and prioritize employee, role, skill, gap, learning, and dashboard business logic.
+- [X] T058 Add positive, negative, boundary, exception, and validation JUnit 5/Mockito tests for uncovered service branches.
+- [X] T059 Extend controller delegation tests for learning resource and required-skill CRUD routes.
+- [X] T060 Run `mvn clean verify` and confirm the JaCoCo 86 percent gate passes with at least 90 percent line coverage.

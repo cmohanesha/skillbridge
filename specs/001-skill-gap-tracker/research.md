@@ -83,3 +83,27 @@
 **Rationale**: It avoids duplicate APIs, validates both selected IDs, and supports existing clients.
 
 **Alternatives considered**: A new gap endpoint or manual text IDs was rejected because they duplicate functionality and violate the internal-ID dropdown requirement.
+
+## SPEC-004 Decision: Shared readiness calculation and dashboard role filter
+
+**Decision**: Use `SkillGapService` as the source of truth for readiness and skill-gap results; dashboard filters 0-100 defaults and validates minimum <= maximum.
+
+**Rationale**: This prevents dashboard and gap analysis from calculating different readiness values.
+
+**Alternatives considered**: A separate dashboard formula was rejected because it could diverge from gap analysis.
+
+## SPEC-004 Decision: Learning resource CRUD in the existing resource
+
+**Decision**: Extend `LearningResource` and `LearningController` with courseId, durationHours, GET/PUT/DELETE, skill associations, and persisted progress transitions.
+
+**Rationale**: Reuses existing entities and APIs while satisfying resource management.
+
+**Alternatives considered**: A separate learning module was rejected as a duplicate implementation.
+
+## SPEC-004 Decision: Explicit role-required-skill CRUD
+
+**Decision**: Add REST operations under `/target-roles/{roleId}/required-skills` while retaining existing nested target-role requirement updates.
+
+**Rationale**: Provides Manage Required Skills UI without replacing backward-compatible role APIs.
+
+**Alternatives considered**: Using only nested role PUT was rejected because it does not provide independent add/update/remove operations.
