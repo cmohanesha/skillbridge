@@ -7,7 +7,7 @@ import LearningPage from '../pages/LearningPage'
 import { employeeApi, skillApi, roleApi, learningApi } from '../api/api'
 
 vi.mock('../api/api',()=>({
-  employeeApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
+  employeeApi:{list:vi.fn(),options:vi.fn(),create:vi.fn(),remove:vi.fn()},
   skillApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
   roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn(),requiredSkills:vi.fn(),addRequiredSkill:vi.fn(),updateRequiredSkill:vi.fn(),removeRequiredSkill:vi.fn()},
   learningApi:{resources:vi.fn(),getResource:vi.fn(),createResource:vi.fn(),updateResource:vi.fn(),deleteResource:vi.fn(),recommendations:vi.fn(),progress:vi.fn(),progressSummary:vi.fn(),createProgress:vi.fn(),updateProgress:vi.fn(),start:vi.fn(),complete:vi.fn()}
@@ -48,13 +48,15 @@ it('renders roles and creates one',async()=>{
 
 it('renders learning recommendations and progress',async()=>{
   learningApi.resources.mockResolvedValue({data:[]})
-  employeeApi.list.mockResolvedValue({data:{content:[]}})
+  employeeApi.options.mockResolvedValue({data:[{id:1,employeeNumber:'EMP-1',name:'Alex'}]})
   skillApi.list.mockResolvedValue({data:[]})
   learningApi.progressSummary.mockResolvedValue({data:{completionPercentage:0}})
   learningApi.recommendations.mockResolvedValue({data:[{skillId:1,skillName:'Java',gapMagnitude:2,resource:{id:5,title:'Advanced Java',url:'https://example.org/java',description:'Learn Java'},progressStatus:'IN_PROGRESS'}]})
   learningApi.progress.mockResolvedValue({data:[{resourceId:5,status:'IN_PROGRESS'}]})
   learningApi.complete.mockResolvedValue({data:{}})
   render(<LearningPage />)
+  expect(await screen.findByRole('option',{name:/Alex/})).toBeInTheDocument()
+  expect(screen.getByLabelText('Learning employee ID')).toHaveValue('')
   fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
   fireEvent.click(screen.getByText('Load learning path'))
   expect(await screen.findByText('Advanced Java')).toBeInTheDocument()

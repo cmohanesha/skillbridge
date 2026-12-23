@@ -12,7 +12,7 @@ import { dashboardApi, employeeApi, skillApi, roleApi, gapApi, learningApi, empl
 
 vi.mock('../api/api',()=>({
   dashboardApi:{rows:vi.fn()},
-  employeeApi:{list:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()},
+  employeeApi:{list:vi.fn(),options:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()},
   skillApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn()},
   roleApi:{list:vi.fn(),create:vi.fn(),remove:vi.fn(),requiredSkills:vi.fn(),addRequiredSkill:vi.fn(),updateRequiredSkill:vi.fn(),removeRequiredSkill:vi.fn()},
   gapApi:{analyze:vi.fn()},
@@ -23,6 +23,7 @@ vi.mock('../api/api',()=>({
 beforeEach(()=>{
   vi.clearAllMocks()
   employeeApi.list.mockResolvedValue({data:{content:[{id:1,name:'Alex',employeeNumber:'EMP-1',department:'IT',status:'ACTIVE'}]}})
+  employeeApi.options.mockResolvedValue({data:[{id:1,name:'Alex',employeeNumber:'EMP-1'}]})
   roleApi.list.mockResolvedValue({data:[{id:1,name:'Developer'}]})
   employeeApi.update.mockResolvedValue({data:{}})
   skillApi.list.mockResolvedValue({data:[{id:1,name:'Java',active:true},{id:2,name:'React',active:true}]})
@@ -168,6 +169,7 @@ it('learning page renders recommendations, empty state and progress updates',asy
   learningApi.progress.mockResolvedValue({data:[{resourceId:5,status:'IN_PROGRESS'}]})
   learningApi.complete.mockResolvedValue({data:{}})
   render(<LearningPage/>)
+  await screen.findByRole('option',{name:/Alex/})
   fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
   fireEvent.click(screen.getByText('Load learning path'))
   expect(await screen.findByText('Advanced Java')).toBeInTheDocument()
@@ -180,6 +182,7 @@ it('learning page handles API errors',async()=>{
   learningApi.recommendations.mockRejectedValue({response:{data:{message:'Learning service unavailable'}}})
   learningApi.progress.mockResolvedValue({data:[]})
   render(<LearningPage/>)
+  await screen.findByRole('option',{name:/Alex/})
   fireEvent.change(screen.getByLabelText('Learning employee ID'),{target:{value:'1'}})
   fireEvent.click(screen.getByText('Load learning path'))
   expect(await screen.findByRole('alert')).toHaveTextContent('Learning service unavailable')

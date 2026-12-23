@@ -2,6 +2,7 @@ import client from './client'
 
 export const employeeApi = {
   list: () => client.get('/employees'),
+  options: () => client.get('/employees/options'),
   create: (data) => client.post('/employees', data),
   update: (id, data) => client.put(`/employees/${id}`, data),
   remove: (id) => client.delete(`/employees/${id}`)

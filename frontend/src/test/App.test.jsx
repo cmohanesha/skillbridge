@@ -7,7 +7,7 @@ vi.mock('../api/api',()=>({
   dashboardApi:{rows:vi.fn().mockResolvedValue({data:[]})},
   employeeApi:{},
   skillApi:{},
-  roleApi:{},
+  roleApi:{list:vi.fn().mockResolvedValue({data:[]})},
   gapApi:{},
   learningApi:{}
 }))

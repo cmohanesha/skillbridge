@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class EmployeeService {
@@ -22,6 +23,9 @@ public class EmployeeService {
 
     public Page<Response> list(int page,int size){
         return repository.findByDeletedAtIsNull(PageRequest.of(page,size)).map(Response::from);
+    }
+    public List<Option> listOptions(){
+        return repository.findByDeletedAtIsNullOrderByNameAsc().stream().map(Option::from).toList();
     }
     public Response get(Long id){
         return Response.from(repository.findByIdAndDeletedAtIsNull(id)

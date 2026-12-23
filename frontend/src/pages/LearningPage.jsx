@@ -20,12 +20,11 @@ export default function LearningPage(){
     const [resourceResponse,skillResponse,employeeResponse] = await Promise.all([
       learningApi.resources(),
       skillApi.list(),
-      employeeApi.list()
+      employeeApi.options()
     ])
     setResources(resourceResponse.data)
     setSkills(skillResponse.data)
-    const employeeData=employeeResponse.data
-    setEmployees(Array.isArray(employeeData)?employeeData:(employeeData.content||[]))
+    setEmployees(employeeResponse.data)
   }
 
   useEffect(()=>{
@@ -115,7 +114,10 @@ export default function LearningPage(){
   return <section>
     <h1>Learning Recommendations</h1>
     <form className="card" onSubmit={load}>
-      <input aria-label="Learning employee ID" required value={employeeId} onChange={e=>setEmployeeId(e.target.value)} placeholder="Employee ID"/>
+      <select aria-label="Learning employee ID" required value={employeeId} onChange={e=>setEmployeeId(e.target.value)}>
+        <option value="">Select employee</option>
+        {employees.map(employee=><option key={employee.id} value={employee.id}>{employee.id} - {employee.name} ({employee.employeeNumber})</option>)}
+      </select>
       <button type="submit">Load learning path</button>
     </form>
     {error&&<p role="alert">{error}</p>}
